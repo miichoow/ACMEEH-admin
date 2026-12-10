@@ -81,6 +81,20 @@ class TestBulkRevoke:
         assert result["revoked"] == 5
 
     @responses.activate
+    def test_bulk_revoke_sends_the_confirmation_count(self, client):
+        responses.add(
+            responses.POST,
+            f"{ADMIN_PREFIX}/certificates/bulk-revoke",
+            json={"revoked": 120, "errors": [], "total_matched": 120},
+        )
+        client.certificates.bulk_revoke({"domain": "example.com"}, confirm_count=120)
+        import json as _json
+
+        body = _json.loads(responses.calls[0].request.body)
+        assert body["confirm_count"] == 120
+        assert body["dry_run"] is False
+
+    @responses.activate
     def test_bulk_revoke_dry_run(self, client):
         responses.add(
             responses.POST,

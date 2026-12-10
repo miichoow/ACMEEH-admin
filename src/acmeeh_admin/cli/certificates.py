@@ -81,6 +81,7 @@ def get_by_fingerprint(ctx, client: AcmeehAdminClient, fingerprint: str):
 @click.argument("filter_json")
 @click.option("--reason", type=int, default=None, help="Revocation reason code")
 @click.option("--dry-run", is_flag=True, help="Preview without revoking")
+@click.option("--yes", "-y", is_flag=True, help="Do not ask for confirmation")
 @handle_errors
 @pass_client
 @click.pass_context
@@ -90,8 +91,36 @@ def bulk_revoke(
     filter_json: str,
     reason: int | None,
     dry_run: bool,
+    yes: bool,
 ):
-    """Bulk revoke certificates. FILTER_JSON is a JSON filter object."""
-    filt = json.loads(filter_json)
-    data = client.certificates.bulk_revoke(filt, reason=reason, dry_run=dry_run)
+    """Bulk revoke certificates. FILTER_JSON is a JSON filter object.
+
+    The filter must not be empty. A dry run is always made first: the number of
+    matching certificates is shown and, unless --yes is given, confirmed before
+    anything is revoked.
+    """
+    try:
+        filt = json.loads(filter_json)
+    except json.JSONDecodeError as exc:
+        raise click.UsageError(f"FILTER_JSON is not valid JSON: {exc}") from exc
+    if not isinstance(filt, dict) or not filt:
+        raise click.UsageError(
+            "FILTER_JSON must be a non-empty JSON object, e.g. "
+            '\'{"domain": "example.com"}\''
+        )
+
+    preview = client.certificates.bulk_revoke(filt, reason=reason, dry_run=True)
+    if dry_run:
+        output(preview, get_format(ctx))
+        return
+
+    count = int(preview.get("matching_certificates", 0))
+    if count == 0:
+        output(preview, get_format(ctx))
+        return
+    if not yes:
+        click.confirm(f"Revoke {count} certificate(s)?", abort=True)
+    data = client.certificates.bulk_revoke(
+        filt, reason=reason, dry_run=False, confirm_count=count
+    )
     output(data, get_format(ctx))

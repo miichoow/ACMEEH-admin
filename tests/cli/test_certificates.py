@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+from typing import ClassVar
+
+import pytest
 
 CERT = {
     "serial_number": "ABC123",
@@ -65,17 +68,14 @@ class TestGetCertificate:
 
 
 class TestBulkRevoke:
-    def test_bulk_revoke(self, invoke, mock_client):
-        mock_client.certificates.bulk_revoke.return_value = {"revoked": 3}
-        filt = json.dumps({"domain": "example.com"})
-        result = invoke("certificates", "bulk-revoke", filt)
-        assert result.exit_code == 0
+    PREVIEW: ClassVar[dict] = {
+        "dry_run": True,
+        "matching_certificates": 3,
+        "serial_numbers": ["A", "B", "C"],
+    }
 
-    def test_bulk_revoke_with_options(self, invoke, mock_client):
-        mock_client.certificates.bulk_revoke.return_value = {
-            "dry_run": True,
-            "matching": 2,
-        }
+    def test_dry_run_only_previews(self, invoke, mock_client):
+        mock_client.certificates.bulk_revoke.return_value = self.PREVIEW
         filt = json.dumps({"domain": "test.com"})
         result = invoke(
             "certificates", "bulk-revoke", filt, "--reason", "4", "--dry-run"
@@ -86,3 +86,60 @@ class TestBulkRevoke:
             reason=4,
             dry_run=True,
         )
+
+    def test_revokes_after_confirmation_with_the_previewed_count(
+        self, invoke, mock_client
+    ):
+        mock_client.certificates.bulk_revoke.side_effect = [
+            self.PREVIEW,
+            {"revoked": 3},
+        ]
+        filt = json.dumps({"domain": "example.com"})
+        result = invoke("certificates", "bulk-revoke", filt, input="y\n")
+        assert result.exit_code == 0
+        assert "Revoke 3 certificate(s)?" in result.output
+        calls = mock_client.certificates.bulk_revoke.call_args_list
+        assert calls[0].kwargs["dry_run"] is True
+        assert calls[1].kwargs == {"reason": None, "dry_run": False, "confirm_count": 3}
+
+    def test_declining_the_confirmation_revokes_nothing(self, invoke, mock_client):
+        mock_client.certificates.bulk_revoke.return_value = self.PREVIEW
+        filt = json.dumps({"domain": "example.com"})
+        result = invoke("certificates", "bulk-revoke", filt, input="n\n")
+        assert result.exit_code != 0
+        mock_client.certificates.bulk_revoke.assert_called_once()
+
+    def test_yes_skips_the_prompt(self, invoke, mock_client):
+        mock_client.certificates.bulk_revoke.side_effect = [
+            self.PREVIEW,
+            {"revoked": 3},
+        ]
+        filt = json.dumps({"domain": "example.com"})
+        result = invoke("certificates", "bulk-revoke", filt, "--yes")
+        assert result.exit_code == 0
+        assert mock_client.certificates.bulk_revoke.call_count == 2
+
+    def test_nothing_matching_is_not_revoked(self, invoke, mock_client):
+        mock_client.certificates.bulk_revoke.return_value = {
+            "dry_run": True,
+            "matching_certificates": 0,
+            "serial_numbers": [],
+        }
+        result = invoke(
+            "certificates", "bulk-revoke", json.dumps({"domain": "x.test"}), "--yes"
+        )
+        assert result.exit_code == 0
+        mock_client.certificates.bulk_revoke.assert_called_once()
+
+    @pytest.mark.parametrize("filt", ["{}", "[]", '"all"', "42", "null"])
+    def test_empty_or_non_object_filter_is_refused(self, invoke, mock_client, filt):
+        result = invoke("certificates", "bulk-revoke", filt, "--yes")
+        assert result.exit_code != 0
+        assert "non-empty JSON object" in result.output
+        mock_client.certificates.bulk_revoke.assert_not_called()
+
+    def test_invalid_json_is_refused(self, invoke, mock_client):
+        result = invoke("certificates", "bulk-revoke", "{not json", "--yes")
+        assert result.exit_code != 0
+        assert "not valid JSON" in result.output
+        mock_client.certificates.bulk_revoke.assert_not_called()

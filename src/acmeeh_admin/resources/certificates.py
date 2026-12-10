@@ -34,17 +34,24 @@ class CertificatesResource(BaseResource):
         filter: dict[str, Any],
         reason: int | None = None,
         dry_run: bool = False,
+        confirm_count: int | None = None,
     ) -> dict[str, Any]:
         """Revoke multiple certificates matching a filter.
 
         Args:
-            filter: Search criteria (account_id, serial_numbers, domain, etc.)
+            filter: Search criteria (account_id, serial_numbers, domain, issued_before,
+                issued_after, expiring_before). The server refuses an empty filter and
+                unknown keys.
             reason: RFC 5280 revocation reason code.
             dry_run: If True, return matching count without revoking.
+            confirm_count: Number of matching certificates; the server requires it when
+                a large number of certificates would be revoked.
         """
         body: dict[str, Any] = {"filter": filter, "dry_run": dry_run}
         if reason is not None:
             body["reason"] = reason
+        if confirm_count is not None:
+            body["confirm_count"] = confirm_count
         return self._http.post(
             "/certificates/bulk-revoke",
             json=body,
