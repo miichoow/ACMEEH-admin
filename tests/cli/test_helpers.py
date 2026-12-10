@@ -20,14 +20,14 @@ class TestPassClient:
 
         runner = CliRunner()
         mock_cls = MagicMock()
-        with patch("acmeeh_admin.cli._helpers.AcmeehAdminClient", mock_cls):
-            with patch(
+        with (
+            patch("acmeeh_admin.cli._helpers.AcmeehAdminClient", mock_cls),
+            patch(
                 "acmeeh_admin.cli._helpers.get_server_url", return_value="https://test"
-            ):
-                with patch("acmeeh_admin.cli._helpers.get_token", return_value="tok"):
-                    result = runner.invoke(
-                        cmd, obj={"server": "https://test", "token": "tok"}
-                    )
+            ),
+            patch("acmeeh_admin.cli._helpers.get_token", return_value="tok"),
+        ):
+            result = runner.invoke(cmd, obj={"server": "https://test", "token": "tok"})
         assert result.exit_code == 0
         mock_cls.assert_called_once()
 

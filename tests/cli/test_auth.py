@@ -20,14 +20,16 @@ class TestLogin:
             "user": {"username": "admin"},
         }
 
-        with patch("acmeeh_admin.cli.auth.AcmeehAdminClient", mock_client_cls):
-            with patch("acmeeh_admin.cli.auth.save_config"):
-                with patch("acmeeh_admin.cli.auth.load_config", return_value={}):
-                    result = runner.invoke(
-                        cli,
-                        ["--server", "https://test", "login"],
-                        input="admin\nsecret\n",
-                    )
+        with (
+            patch("acmeeh_admin.cli.auth.AcmeehAdminClient", mock_client_cls),
+            patch("acmeeh_admin.cli.auth.save_config"),
+            patch("acmeeh_admin.cli.auth.load_config", return_value={}),
+        ):
+            result = runner.invoke(
+                cli,
+                ["--server", "https://test", "login"],
+                input="admin\nsecret\n",
+            )
 
         assert result.exit_code == 0
         assert "Logged in as admin" in result.output
@@ -41,17 +43,17 @@ class TestLogin:
             "user": {"username": "admin"},
         }
 
-        with patch("acmeeh_admin.cli.auth.AcmeehAdminClient", mock_client_cls):
-            with patch("acmeeh_admin.cli.auth.save_config"):
-                with patch("acmeeh_admin.cli.auth.load_config", return_value={}):
-                    with patch(
-                        "acmeeh_admin.cli.auth.get_server_url", return_value=None
-                    ):
-                        result = runner.invoke(
-                            cli,
-                            ["login"],
-                            input="https://prompted\nadmin\nsecret\n",
-                        )
+        with (
+            patch("acmeeh_admin.cli.auth.AcmeehAdminClient", mock_client_cls),
+            patch("acmeeh_admin.cli.auth.save_config"),
+            patch("acmeeh_admin.cli.auth.load_config", return_value={}),
+            patch("acmeeh_admin.cli.auth.get_server_url", return_value=None),
+        ):
+            result = runner.invoke(
+                cli,
+                ["login"],
+                input="https://prompted\nadmin\nsecret\n",
+            )
 
         assert result.exit_code == 0
 
@@ -90,11 +92,11 @@ class TestLogout:
     def test_logout_success(self, invoke, mock_client):
         mock_client.logout.return_value = {"status": "logged_out"}
 
-        with patch("acmeeh_admin.cli.auth.save_config"):
-            with patch(
-                "acmeeh_admin.cli.auth.load_config", return_value={"token": "old"}
-            ):
-                result = invoke("logout")
+        with (
+            patch("acmeeh_admin.cli.auth.save_config"),
+            patch("acmeeh_admin.cli.auth.load_config", return_value={"token": "old"}),
+        ):
+            result = invoke("logout")
 
         assert result.exit_code == 0
         assert "Logged out" in result.output

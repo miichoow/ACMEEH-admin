@@ -7,13 +7,13 @@ import sys
 
 import click
 
-from acmeeh_admin.client import AcmeehAdminClient
 from acmeeh_admin.cli.config import (
     get_api_prefix,
     get_server_url,
     get_token,
     get_verify_ssl,
 )
+from acmeeh_admin.client import AcmeehAdminClient
 from acmeeh_admin.exceptions import (
     AcmeehAdminError,
     AcmeehConnectionError,

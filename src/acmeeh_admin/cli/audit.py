@@ -79,8 +79,7 @@ def export(
     )
     if output_file:
         with open(output_file, "w", encoding="utf-8") as f:
-            for entry in entries:
-                f.write(json.dumps(entry, default=str) + "\n")
+            f.writelines(json.dumps(entry, default=str) + "\n" for entry in entries)
         click.echo(f"Exported {len(entries)} entries to {output_file}")
     else:
         output(entries, get_format(ctx))
