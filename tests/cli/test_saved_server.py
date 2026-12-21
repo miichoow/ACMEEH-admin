@@ -14,9 +14,7 @@ SAVED = "https://acme.test"
 
 @pytest.fixture(autouse=True)
 def _saved_login():
-    config.save_config(
-        {"server_url": SAVED, "token": "saved-tok", "verify_ssl": False}
-    )
+    config.save_config({"server_url": SAVED, "token": "saved-tok", "verify_ssl": False})
 
 
 def _client_args(runner, *args):
@@ -61,9 +59,7 @@ def test_other_server_from_environment(runner, monkeypatch):
 
 
 def test_explicit_token_is_sent_anywhere(runner):
-    kwargs, _ = _client_args(
-        runner, "--server", "https://evil.test", "--token", "mine"
-    )
+    kwargs, _ = _client_args(runner, "--server", "https://evil.test", "--token", "mine")
     assert kwargs["token"] == "mine"
 
 

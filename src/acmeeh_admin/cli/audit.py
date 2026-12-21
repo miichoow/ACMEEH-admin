@@ -102,9 +102,7 @@ def export(
     if output_file:
         try:
             with open(output_file, "w", encoding="utf-8") as f:
-                f.writelines(
-                    json.dumps(entry, default=str) + "\n" for entry in entries
-                )
+                f.writelines(json.dumps(entry, default=str) + "\n" for entry in entries)
         except OSError as exc:
             raise click.ClickException(f"Cannot write {output_file}: {exc}") from exc
         click.echo(f"Exported {len(entries)} entries to {output_file}")

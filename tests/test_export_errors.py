@@ -48,8 +48,6 @@ def test_cli_reports_dropped_connection(mocked_responses):
 def test_cli_reports_unwritable_output_file(mocked_responses, tmp_path):
     mocked_responses.add(responses.POST, URL, body='{"id": "1"}\n')
     target = tmp_path / "missing" / "audit.json"
-    result = CliRunner().invoke(
-        cli, [*CLI, "-o", str(target)], catch_exceptions=False
-    )
+    result = CliRunner().invoke(cli, [*CLI, "-o", str(target)], catch_exceptions=False)
     assert result.exit_code == 1
     assert "Cannot write" in result.stderr
