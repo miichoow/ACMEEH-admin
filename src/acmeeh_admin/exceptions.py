@@ -38,3 +38,7 @@ class AcmeehConnectionError(AcmeehAdminError):
 
     def __init__(self, detail: str) -> None:
         super().__init__(status_code=0, detail=detail)
+
+
+class AcmeehInvalidArgumentError(ValueError):
+    """Raised before any request is sent when an argument cannot be used in a URL path."""

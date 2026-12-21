@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import quote
 
 import requests
 
@@ -10,7 +11,24 @@ from acmeeh_admin.exceptions import (
     AcmeehAdminError,
     AcmeehAuthenticationError,
     AcmeehConnectionError,
+    AcmeehInvalidArgumentError,
 )
+
+
+def quote_segment(value: Any) -> str:
+    """Return *value* as a single, percent-encoded URL path segment.
+
+    An identifier, serial or fingerprint must never be able to change which
+    endpoint is called: ``/``, ``?``, ``#`` and ``%`` are encoded, and the
+    ``.`` and ``..`` segments (which HTTP clients resolve before sending) are
+    refused, as is an empty value.
+    """
+    text = str(value)
+    if text in ("", ".", ".."):
+        raise AcmeehInvalidArgumentError(
+            f"Invalid value for a URL path segment: {text!r}"
+        )
+    return quote(text, safe="")
 
 
 class HttpSession:

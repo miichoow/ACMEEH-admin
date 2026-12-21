@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 from typing import Any
 
+from acmeeh_admin._http import quote_segment
 from acmeeh_admin.resources._base import BaseResource
 
 
@@ -30,18 +31,18 @@ class UsersResource(BaseResource):
 
     def get(self, user_id: str) -> dict[str, Any]:
         """Get a specific admin user by ID."""
-        return self._http.get(f"/users/{user_id}").json()
+        return self._http.get(f"/users/{quote_segment(user_id)}").json()
 
     def update(self, user_id: str, **kwargs: Any) -> dict[str, Any]:
         """Update an admin user (enabled, role)."""
         return self._http.patch(
-            f"/users/{user_id}",
+            f"/users/{quote_segment(user_id)}",
             json=kwargs,
         ).json()
 
     def delete(self, user_id: str) -> None:
         """Delete an admin user."""
-        self._http.delete(f"/users/{user_id}")
+        self._http.delete(f"/users/{quote_segment(user_id)}")
 
     def me(self) -> dict[str, Any]:
         """Get the current user's profile."""

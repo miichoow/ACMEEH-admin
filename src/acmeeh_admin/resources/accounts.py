@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 from typing import Any
 
+from acmeeh_admin._http import quote_segment
 from acmeeh_admin._pagination import PaginatedIterator
 from acmeeh_admin.resources._base import BaseResource
 
@@ -94,4 +95,4 @@ class AccountsResource(BaseResource):
 
     def get(self, account_id: str) -> dict[str, Any]:
         """Get a single ACME account with contacts, EAB kid, and CSR profile."""
-        return self._http.get(f"/accounts/{account_id}").json()
+        return self._http.get(f"/accounts/{quote_segment(account_id)}").json()

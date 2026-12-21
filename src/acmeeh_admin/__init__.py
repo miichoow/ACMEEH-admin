@@ -5,6 +5,7 @@ from acmeeh_admin.exceptions import (
     AcmeehAdminError,
     AcmeehAuthenticationError,
     AcmeehConnectionError,
+    AcmeehInvalidArgumentError,
 )
 
 __version__ = "1.0.1"
@@ -13,5 +14,6 @@ __all__ = [
     "AcmeehAdminError",
     "AcmeehAuthenticationError",
     "AcmeehConnectionError",
+    "AcmeehInvalidArgumentError",
     "__version__",
 ]

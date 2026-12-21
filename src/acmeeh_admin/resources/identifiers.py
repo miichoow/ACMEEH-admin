@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 from typing import Any
 
+from acmeeh_admin._http import quote_segment
 from acmeeh_admin.resources._base import BaseResource
 
 
@@ -30,12 +31,12 @@ class IdentifiersResource(BaseResource):
     def get(self, identifier_id: str) -> dict[str, Any]:
         """Get an allowed identifier with its associated accounts."""
         return self._http.get(
-            f"/allowed-identifiers/{identifier_id}",
+            f"/allowed-identifiers/{quote_segment(identifier_id)}",
         ).json()
 
     def delete(self, identifier_id: str) -> None:
         """Delete an allowed identifier."""
-        self._http.delete(f"/allowed-identifiers/{identifier_id}")
+        self._http.delete(f"/allowed-identifiers/{quote_segment(identifier_id)}")
 
     def add_account(
         self,
@@ -44,7 +45,7 @@ class IdentifiersResource(BaseResource):
     ) -> None:
         """Associate an allowed identifier with an ACME account."""
         self._http.put(
-            f"/allowed-identifiers/{identifier_id}/accounts/{account_id}",
+            f"/allowed-identifiers/{quote_segment(identifier_id)}/accounts/{quote_segment(account_id)}",
         )
 
     def remove_account(
@@ -54,7 +55,7 @@ class IdentifiersResource(BaseResource):
     ) -> None:
         """Remove an identifier-account association."""
         self._http.delete(
-            f"/allowed-identifiers/{identifier_id}/accounts/{account_id}",
+            f"/allowed-identifiers/{quote_segment(identifier_id)}/accounts/{quote_segment(account_id)}",
         )
 
     def list_for_account(
@@ -63,5 +64,5 @@ class IdentifiersResource(BaseResource):
     ) -> builtins.list[dict[str, Any]]:
         """List allowed identifiers for a specific ACME account."""
         return self._http.get(
-            f"/accounts/{account_id}/allowed-identifiers",
+            f"/accounts/{quote_segment(account_id)}/allowed-identifiers",
         ).json()

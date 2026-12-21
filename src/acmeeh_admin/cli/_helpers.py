@@ -19,6 +19,7 @@ from acmeeh_admin.client import AcmeehAdminClient
 from acmeeh_admin.exceptions import (
     AcmeehAdminError,
     AcmeehConnectionError,
+    AcmeehInvalidArgumentError,
 )
 
 
@@ -65,6 +66,9 @@ def handle_errors(f):
             sys.exit(1)
         except AcmeehAdminError as exc:
             click.echo(f"Error [{exc.status_code}]: {exc.detail}", err=True)
+            sys.exit(1)
+        except AcmeehInvalidArgumentError as exc:
+            click.echo(f"Error: {exc}", err=True)
             sys.exit(1)
 
     return wrapper

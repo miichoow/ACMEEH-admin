@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from acmeeh_admin._http import quote_segment
 from acmeeh_admin._pagination import PaginatedIterator
 from acmeeh_admin.resources._base import BaseResource
 
@@ -30,12 +31,12 @@ class CertificatesResource(BaseResource):
 
     def get_by_serial(self, serial: str) -> dict[str, Any]:
         """Get a certificate by serial number."""
-        return self._http.get(f"/certificates/{serial}").json()
+        return self._http.get(f"/certificates/{quote_segment(serial)}").json()
 
     def get_by_fingerprint(self, fingerprint: str) -> dict[str, Any]:
         """Get a certificate by SHA-256 fingerprint (hex)."""
         return self._http.get(
-            f"/certificates/by-fingerprint/{fingerprint}",
+            f"/certificates/by-fingerprint/{quote_segment(fingerprint)}",
         ).json()
 
     def bulk_revoke(
