@@ -60,7 +60,10 @@ def login(ctx):
     cfg["verify_ssl"] = verify_ssl
     save_config(cfg)
 
-    click.echo(f"Logged in as {result.get('user', {}).get('username', username)}")
+    user = result.get("user")
+    if isinstance(user, dict):
+        username = user.get("username", username)
+    click.echo(f"Logged in as {username}")
 
 
 @click.command()

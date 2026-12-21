@@ -36,6 +36,7 @@ Check these before upgrading scripts:
 - Characters that the output encoding does not support are escaped instead of aborting the command (redirected output on Windows).
 - Line breaks and control characters in a value are escaped in table output.
 - A malformed server URL is reported as an error instead of a traceback.
+- A login answer without a token is reported as an error instead of a traceback.
 - An API prefix written without a leading slash is accepted.
 - `logout` and `users reset-password` keep or clear the saved token correctly.
 - `profiles update` without `--description` keeps the current description.
