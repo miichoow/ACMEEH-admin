@@ -58,11 +58,11 @@ def get_server_url(cli_value: str | None) -> str | None:
 
 def _server_key(url: str) -> tuple[str, str, int | None, str]:
     """Return the parts of a server URL that identify the server."""
-    parts = urlsplit(url.strip())
-    scheme = parts.scheme.lower()
     try:
+        parts = urlsplit(url.strip())
+        scheme = parts.scheme.lower()
         port = parts.port or {"http": 80, "https": 443}.get(scheme)
-    except ValueError:  # not a number: compare the URL as written
+    except ValueError:  # malformed host or port: compare the URL as written
         return "", url, None, ""
     return scheme, (parts.hostname or "").lower(), port, parts.path.rstrip("/")
 

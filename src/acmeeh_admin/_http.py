@@ -182,11 +182,12 @@ class HttpSession:
         expect_body: bool = True,
     ) -> requests.Response:
         """Send a request to an absolute *url*, mapping transport errors and HTTP errors."""
+        headers = self._headers()
         try:
             resp = self._session.request(
                 method,
                 url,
-                headers=self._headers(),
+                headers=headers,
                 json=json,
                 params=params,
                 verify=self.verify,
@@ -198,7 +199,8 @@ class HttpSession:
             raise AcmeehConnectionError(
                 f"Request timed out after {self.timeout}s",
             ) from exc
-        except (requests.RequestException, ConnectionError) as exc:
+        except (requests.RequestException, ConnectionError, ValueError) as exc:
+            # ValueError: a malformed URL that requests does not wrap itself.
             raise AcmeehConnectionError(
                 f"Cannot connect to {self.base_url}: {exc}",
             ) from exc

@@ -35,6 +35,7 @@ Check these before upgrading scripts:
 - Connection drops, non-JSON responses, unwritable output files, invalid tokens and a corrupt config file are reported as errors instead of tracebacks.
 - Characters that the output encoding does not support are escaped instead of aborting the command (redirected output on Windows).
 - Line breaks and control characters in a value are escaped in table output.
+- A malformed server URL is reported as an error instead of a traceback.
 - An API prefix written without a leading slash is accepted.
 - `logout` and `users reset-password` keep or clear the saved token correctly.
 - `profiles update` without `--description` keeps the current description.
