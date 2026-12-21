@@ -15,7 +15,12 @@ def notifications():
 
 
 @notifications.command("list")
-@click.option("--status", default=None, help="Filter by status")
+@click.option(
+    "--status",
+    type=click.Choice(["pending", "sent", "failed"]),
+    default=None,
+    help="Filter by status",
+)
 @click.option("--limit", type=int, default=None, help="Page size")
 @click.option("--offset", type=int, default=None, help="Offset")
 @click.option("--all", "fetch_all", is_flag=True, help="Fetch every page")
