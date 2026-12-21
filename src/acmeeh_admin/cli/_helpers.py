@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import functools
+import json
 import sys
+from typing import Any
 
 import click
 
-from acmeeh_admin.client import AcmeehAdminClient
 from acmeeh_admin.cli.config import (
     get_api_prefix,
     get_server_url,
     get_token,
     get_verify_ssl,
 )
+from acmeeh_admin.client import AcmeehAdminClient
 from acmeeh_admin.exceptions import (
     AcmeehAdminError,
     AcmeehConnectionError,
@@ -71,3 +73,18 @@ def handle_errors(f):
 def get_format(ctx: click.Context) -> str:
     """Get the output format from the root context."""
     return ctx.obj.get("format", "table")
+
+
+def json_object(
+    ctx: click.Context,
+    param: click.Parameter,
+    value: str,
+) -> dict[str, Any]:
+    """Click callback: parse an argument as a JSON object or fail with a usage error."""
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise click.BadParameter(f"invalid JSON ({exc})", ctx=ctx, param=param) from exc
+    if not isinstance(parsed, dict):
+        raise click.BadParameter("must be a JSON object", ctx=ctx, param=param)
+    return parsed
