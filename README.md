@@ -112,7 +112,7 @@ client.login("admin", "password")
 
 # Use the API
 users = client.users.list()
-cert = client.certificates.get_by_serial("01:AB:CD:EF")
+cert = client.certificates.get_by_serial("1a2b3c")
 
 # Clean up
 client.logout()
@@ -170,8 +170,9 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method                                                                | Description                                                                    |
 |-----------------------------------------------------------------------|--------------------------------------------------------------------------------|
 | `list(*, limit, cursor, action, user_id, since, until) -> list[dict]` | Fetch a single page of audit log entries. All parameters are optional filters. |
+| `list_page(*, limit, cursor, action, user_id, since, until) -> tuple[list[dict], str \| None]` | Like `list()`, but also returns the cursor of the next page (`None` on the last page). Pass it back as `cursor`. |
 | `list_all(*, limit, **filters) -> list[dict]`                         | Fetch all pages and return a flat list. Accepts the same filters as `list()` except `cursor`. |
-| `export(*, action, user_id, since, until) -> list[dict]`              | Export audit log as parsed NDJSON entries (streamed).                          |
+| `export(*, action, user_id, since, until) -> list[dict]`              | Export audit log as parsed NDJSON entries (streamed). The server caps an export (`max_page_size` x 10 entries, newest first); when it cuts one, an `AcmeehExportTruncatedWarning` is issued: narrow the filters (e.g. `since`/`until`) or use `list_all()` to get the rest. |
 
 #### `client.eab` — External Account Binding (EAB) Credentials
 
@@ -222,9 +223,11 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get_by_serial(serial) -> dict`                           | Get a certificate by serial number.                                                                                            |
 | `get_by_fingerprint(fingerprint) -> dict`                 | Get a certificate by SHA-256 fingerprint (hex).                                                                                |
 | `search_all(**filters) -> list[dict]`                     | Like `search()`, but follows `Link` headers and returns every page (`limit` sets the page size). |
-| `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (e.g., 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. |
+| `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (one of 0, 1, 2, 3, 4, 5, 9, 10; 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. |
 
 > **Note:** `certificates search --fingerprint <SHA256_HEX>` filters the listing; `certificates get-by-fingerprint <SHA256_HEX>` fetches a single certificate.
+>
+> The server matches serials and fingerprints **exactly**: pass the serial as `certificates search` shows it (no zero padding, no `0x` prefix, no colons) and the fingerprint as lowercase hex without colons.
 
 #### `client.notifications` — Notification Management
 
@@ -269,6 +272,8 @@ except AcmeehAdminError as e:
     print(f"Raw response: {e.response}")
 ```
 
+Identifiers, serials and fingerprints passed to the methods are percent-encoded into a single URL path segment, so they can never change which endpoint is called. An empty value, `.` or `..` cannot be used as a path segment: the library raises `AcmeehInvalidArgumentError` (a `ValueError`) before sending anything, and the CLI prints it as an error and exits with code 1.
+
 Error attributes:
 
 | Attribute     | Type                        | Description                                |
@@ -282,7 +287,7 @@ Error attributes:
 
 List endpoints that support pagination return data via a `PaginatedIterator` internally. The resource methods handle this transparently — `list()` methods return the first page, while `list_all()` (where available) collects all pages into a flat list.
 
-The pagination follows the `Link: <url>;rel="next"` header convention. `PaginatedIterator` implements the Python iterator protocol — each call to `__next__()` fetches the next page and returns its items as a list. The `collect()` method fetches all pages and returns a flat list.
+The pagination follows the `Link: <url>;rel="next"` header convention. Only the query string of the link is used: every request is sent to the configured `base_url`, so pagination keeps working behind a reverse proxy that makes the server advertise an internal host name, and the bearer token is never sent to the host named in a link. `PaginatedIterator` implements the Python iterator protocol — each call to `__next__()` fetches the next page and returns its items as a list. The `collect()` method fetches all pages and returns a flat list.
 
 > **Note:** `list_all()` is available on `client.audit`, `client.accounts` and `client.notifications`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. In the CLI, `--all` does the same for `audit list`, `accounts list`, `notifications list` and `certificates search`.
 
@@ -400,7 +405,8 @@ acmeeh-admin login
 # All subsequent commands use the saved token
 acmeeh-admin users list
 
-# Logout (revokes token on server and removes it from config; server URL is preserved)
+# Logout (revokes token on server and removes it from config; server URL is preserved;
+# with no saved token it only says "Not logged in" and does not call the server)
 acmeeh-admin logout
 
 # Or pass credentials per-command
@@ -445,10 +451,10 @@ acmeeh-admin accounts get <ACCOUNT_ID>                      # Get a single accou
 acmeeh-admin audit list                                     # List recent audit entries
 acmeeh-admin audit list --action login --since 2024-01-01   # Filter by action and date
 acmeeh-admin audit list --user-id <ID> --limit 50           # Filter by user with page size
-acmeeh-admin audit list --until 2024-06-01 --cursor <TOKEN> # Paginate with cursor
+acmeeh-admin audit list --until 2024-06-01 --cursor <TOKEN> # Next page (the cursor is printed on stderr when more entries exist)
 acmeeh-admin audit list --all --limit 200                  # Every page
-acmeeh-admin audit export                                                      # Export full log as NDJSON
-acmeeh-admin audit export --action cert.revoke                                 # Export filtered by action
+acmeeh-admin audit export                                                      # Export as NDJSON (the server caps it, see below)
+acmeeh-admin audit export --action bulk_revoke                                 # Export filtered by action
 acmeeh-admin audit export --user-id <ID>                                       # Export filtered by user
 acmeeh-admin audit export --since 2024-01-01 --until 2024-02-01               # Export date range
 acmeeh-admin audit export -o audit.json                                        # Write NDJSON to file
@@ -489,11 +495,11 @@ acmeeh-admin identifiers list-for-account <ACCOUNT_ID>     # List identifiers fo
 
 ```bash
 acmeeh-admin profiles list                                       # List all profiles
-acmeeh-admin profiles create "web-server" '{"key_type":"rsa"}'   # Create profile
-acmeeh-admin profiles create "web-server" '{"key_type":"rsa"}' --description "Web servers"
+acmeeh-admin profiles create "web-server" '{"authorized_keys":{"RSA":2048}}'   # Create profile
+acmeeh-admin profiles create "web-server" '{"authorized_keys":{"RSA":2048}}' --description "Web servers"
 acmeeh-admin profiles get <PROFILE_ID>                           # Get profile details
-acmeeh-admin profiles update <ID> "new-name" '{"key_type":"ec"}'                     # Full replacement
-acmeeh-admin profiles update <ID> "new-name" '{"key_type":"ec"}' --description "EC profile"
+acmeeh-admin profiles update <ID> "new-name" '{"authorized_keys":{"EC.secp256r1":256}}'                     # Full replacement (keeps the current description)
+acmeeh-admin profiles update <ID> "new-name" '{"authorized_keys":{"EC.secp256r1":256}}' --description "EC profile"
 acmeeh-admin profiles delete <PROFILE_ID>                        # Delete (with confirmation)
 acmeeh-admin profiles delete <PROFILE_ID> --yes                  # Delete without confirmation (scripting)
 acmeeh-admin profiles validate <PROFILE_ID> <CSR_BASE64>         # Dry-run CSR validation
@@ -713,9 +719,9 @@ $ acmeeh-admin identifiers get a1234567-b890-cdef-1234-567890abcdef
 #### Setting Up CSR Profiles
 
 ```bash
-# Create a profile enforcing RSA 2048+ keys
+# Create a profile enforcing RSA 2048+ keys and DNS names only
 $ acmeeh-admin profiles create "web-server" \
-    '{"key_type":"rsa","min_key_size":2048,"allowed_sans":["dns"]}' \
+    '{"authorized_keys":{"RSA":2048},"san_types":["DNS_NAME"]}' \
     --description "Standard web server profile"
   id           d4567890-ef12-3456-7890-abcdef123456
   name         web-server
@@ -740,12 +746,12 @@ $ acmeeh-admin profiles get-for-account acct-uuid-here
 $ acmeeh-admin certificates search --expiring-before 2026-03-22 --status active --limit 5
 SERIAL_NUMBER  SAN_VALUES              NOT_AFTER             REVOKED_AT
 -------------  ----------------------  --------------------  ----------
-01:AB:CD:EF    ['web.example.com']     2026-03-15T00:00:00Z
-02:DE:FA:01    ['api.example.com']     2026-03-20T00:00:00Z
+1a2b3c         ['web.example.com']     2026-03-15T00:00:00Z
+4d5e6f         ['api.example.com']     2026-03-20T00:00:00Z
 
-# Inspect a specific certificate
-$ acmeeh-admin certificates get 01:AB:CD:EF
-  serial_number   01:AB:CD:EF
+# Inspect a specific certificate (serial exactly as listed above)
+$ acmeeh-admin certificates get 1a2b3c
+  serial_number   1a2b3c
   san_values      ['web.example.com']
   not_before      2025-03-15T00:00:00Z
   not_after       2026-03-15T00:00:00Z
@@ -757,15 +763,15 @@ $ acmeeh-admin certificates get 01:AB:CD:EF
 
 # Preview a bulk revocation (dry run)
 $ acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --dry-run
-  matched  3
-  revoked  0
-  dry_run  True
+  dry_run                True
+  matching_certificates  3
+  serial_numbers         ['1a2b3c', '4d5e6f', '7a8b9c']
 
 # Execute the bulk revocation (reason 4 = superseded)
 $ acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 4
-  matched  3
-  revoked  3
-  dry_run  False
+  errors         []
+  revoked        3
+  total_matched  3
 ```
 
 #### Audit Log Review
@@ -775,9 +781,9 @@ $ acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 
 $ acmeeh-admin audit list --limit 5
 ID                                    ACTION          USER_ID                               CREATED_AT            DETAILS
 ------------------------------------  --------------  ------------------------------------  --------------------  -------
-e1234567-...  user.login      a1b2c3d4-...  2026-02-20T09:00:00Z  {}
-e2345678-...  cert.revoke     a1b2c3d4-...  2026-02-20T09:15:00Z  {"serial": "01:AB:CD:EF"}
-e3456789-...  eab.create      a1b2c3d4-...  2026-02-20T10:30:00Z  {"kid": "web-prod-01"}
+e1234567-...  login           a1b2c3d4-...  2026-02-20T09:00:00Z  {}
+e2345678-...  bulk_revoke     a1b2c3d4-...  2026-02-20T09:15:00Z  {"revoked": 3, "reason": "SUPERSEDED", ...}
+e3456789-...  create_eab      a1b2c3d4-...  2026-02-20T10:30:00Z  {"kid": "web-prod-01"}
 
 # Export a date range to a file for compliance
 $ acmeeh-admin audit export --since 2026-01-01 --until 2026-02-01 -o jan-audit.json
@@ -789,21 +795,21 @@ Exported 142 entries to jan-audit.json
 ```bash
 # Enable maintenance mode before upgrades
 $ acmeeh-admin maintenance set on
-  enabled     True
-  message     Maintenance mode is active
+  maintenance_mode  True
 
 $ acmeeh-admin maintenance status
-  enabled     True
-  message     Maintenance mode is active
+  maintenance_mode  True
 
 # Disable after upgrade
 $ acmeeh-admin maintenance set off
-  enabled     False
+  maintenance_mode  False
 
 # Force a CRL rebuild after mass revocation
 $ acmeeh-admin crl rebuild
-  status       ok
-  last_update  2026-02-20T12:00:00Z
+  error          
+  last_rebuild   0.0031
+  revoked_count  3
+  stale          False
 
 # Retry failed email notifications
 $ acmeeh-admin notifications retry
@@ -1153,10 +1159,10 @@ json.JSONDecodeError: ...
 - When passing JSON arguments (e.g., `bulk-revoke`, `profiles create`), ensure the JSON string is valid and properly quoted for your shell:
   ```bash
   # Correct (single quotes around JSON)
-  acmeeh-admin profiles create "name" '{"key_type":"rsa"}'
+  acmeeh-admin profiles create "name" '{"authorized_keys":{"RSA":2048}}'
 
   # Windows cmd (escaped double quotes)
-  acmeeh-admin profiles create "name" "{\"key_type\":\"rsa\"}"
+  acmeeh-admin profiles create "name" "{\"authorized_keys\":{\"RSA\":2048}}"
   ```
 
 ---
