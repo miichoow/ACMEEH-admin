@@ -172,7 +172,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list(*, limit, cursor, action, user_id, since, until) -> list[dict]` | Fetch a single page of audit log entries. All parameters are optional filters. |
 | `list_page(*, limit, cursor, action, user_id, since, until) -> tuple[list[dict], str \| None]` | Like `list()`, but also returns the cursor of the next page (`None` on the last page). Pass it back as `cursor`. |
 | `list_all(*, limit, **filters) -> list[dict]`                         | Fetch all pages and return a flat list. Accepts the same filters as `list()` except `cursor`. |
-| `export(*, action, user_id, since, until) -> list[dict]`              | Export audit log as parsed NDJSON entries (streamed). The server caps an export (`max_page_size` x 10 entries, newest first); when it cuts one, an `AcmeehExportTruncatedWarning` is issued: narrow the filters (e.g. `since`/`until`) or use `list_all()` to get the rest. |
+| `export(*, action, user_id, since, until) -> list[dict]`              | Export audit log as parsed NDJSON entries (streamed). The server caps an export (`max_page_size` x 10 entries, newest first); when it cuts one **and the server reports it** (ACMEEH releases after v2.4.1 send the `X-Export-Truncated` header; v2.4.1 does not, so a cut export goes unnoticed there), an `AcmeehExportTruncatedWarning` is issued: narrow the filters (e.g. `since`/`until`) or use `list_all()` to get the rest. |
 
 #### `client.eab` — External Account Binding (EAB) Credentials
 
@@ -253,7 +253,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 
 ### Error Handling
 
-All API errors raise typed exceptions:
+All API errors raise typed exceptions (a successful response whose body is not JSON, for example a proxy's sign-in page, raises `AcmeehAdminError` too):
 
 ```python
 from acmeeh_admin import (
@@ -586,7 +586,7 @@ Mutation commands (create, update, delete, assign, etc.) print specific messages
 | Command                           | Output on Success                                       |
 |-----------------------------------|---------------------------------------------------------|
 | `login`                           | `Logged in as <username>`                               |
-| `logout`                          | `Logged out.`                                           |
+| `logout`                          | `Logged out.` (the saved token is only removed when it is the one that was revoked) |
 | `users delete`                    | `User deleted.`                                         |
 | `identifiers delete`              | `Identifier deleted.`                                   |
 | `identifiers add-account`         | `Account associated.`                                   |
@@ -608,7 +608,8 @@ Commands that return structured data (`create`, `get`, `list`, `search`, `me`, `
 | Code | Meaning |
 |------|---------|
 | `0`  | Success |
-| `1`  | Error — API error, connection failure, or missing configuration |
+| `1`  | Error — API error, connection failure, unreadable config file, or missing configuration |
+| `2`  | Usage error — invalid option or argument (for example an unknown `--status`, invalid JSON for `FILTER_JSON`, or `users update` with nothing to update) |
 
 All API errors and connection failures are caught by the `handle_errors` decorator and printed to stderr before exiting with code 1. Missing server URL also exits with code 1.
 
@@ -1142,6 +1143,14 @@ Error [401]: Unauthorized
 - Verify the token is being resolved correctly: check `--token` flag, `ACMEEH_ADMIN_TOKEN` env var, and `~/.acmeeh-admin.json`.
 - Confirm the user account is enabled: `acmeeh-admin users me`.
 
+### Unreadable Config File
+
+```
+Error: Cannot read the config file ~/.acmeeh-admin.json (...). Fix or delete it, then run 'acmeeh-admin login'.
+```
+
+- The config file is not valid JSON. Fix it or delete it, then log in again.
+
 ### Missing Server URL
 
 ```
@@ -1153,8 +1162,10 @@ Error: No server URL. Use --server, ACMEEH_ADMIN_URL, or 'acmeeh-admin login'.
 ### JSON Parse Errors in CLI
 
 ```
-json.JSONDecodeError: ...
+Error: Invalid value for 'FILTER_JSON': invalid JSON (...)
 ```
+
+The command exits with code 2.
 
 - When passing JSON arguments (e.g., `bulk-revoke`, `profiles create`), ensure the JSON string is valid and properly quoted for your shell:
   ```bash
