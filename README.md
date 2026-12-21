@@ -172,7 +172,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list(*, limit, cursor, action, user_id, since, until) -> list[dict]` | Fetch a single page of audit log entries. All parameters are optional filters. |
 | `list_page(*, limit, cursor, action, user_id, since, until) -> tuple[list[dict], str \| None]` | Like `list()`, but also returns the cursor of the next page (`None` on the last page). Pass it back as `cursor`. |
 | `list_all(*, limit, **filters) -> list[dict]`                         | Fetch all pages and return a flat list. Accepts the same filters as `list()` except `cursor`. |
-| `export(*, action, user_id, since, until) -> list[dict]`              | Export audit log as parsed NDJSON entries (streamed). The server caps an export (`max_page_size` x 10 entries, newest first); when it cuts one **and the server reports it** (ACMEEH releases after v2.4.1 send the `X-Export-Truncated` header; v2.4.1 does not, so a cut export goes unnoticed there), an `AcmeehExportTruncatedWarning` is issued: narrow the filters (e.g. `since`/`until`) or use `list_all()` to get the rest. |
+| `export(*, action, user_id, since, until) -> list[dict]`              | Export audit log as parsed NDJSON entries (streamed). The server caps an export (`max_page_size` x 10 entries, newest first); when it cuts one **and the server reports it** with the `X-Export-Truncated` header (ACMEEH v2.4.1 and earlier do not send it, so a cut export goes unnoticed there), an `AcmeehExportTruncatedWarning` is issued: narrow the filters (e.g. `since`/`until`) or use `list_all()` to get the rest. |
 
 #### `client.eab` — External Account Binding (EAB) Credentials
 
@@ -1096,7 +1096,7 @@ The CLI stores bearer tokens in **plaintext** in `~/.acmeeh-admin.json`. Ensure 
 chmod 600 ~/.acmeeh-admin.json
 ```
 
-On shared systems, prefer passing the token via the `ACMEEH_ADMIN_TOKEN` environment variable or the `--token` CLI flag instead of relying on the config file.
+On shared systems, prefer the `ACMEEH_ADMIN_TOKEN` environment variable over the config file. Avoid the `--token` CLI flag there: command-line arguments can be visible to other users in the process list.
 
 ### SSL Verification
 
