@@ -160,6 +160,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method                                                                                                                              | Description                                                                                                            |
 |-------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
 | `list(*, status, eab_only, eab_kid, contact, created_before, created_after, limit, offset) -> list[dict]`                           | List ACME accounts with optional filters. `status` is one of `valid`, `deactivated`, `revoked`. Dates are ISO 8601.    |
+| `list_all(*, status, eab_only, eab_kid, contact, created_before, created_after, limit) -> list[dict]` | Fetch every page of accounts (`limit` sets the page size). |
 | `get(account_id) -> dict`                                                                                                           | Get a single ACME account by ID, including contacts, EAB kid, and assigned CSR profile (if any).                       |
 
 > Auditor-role tokens receive a redacted view (no full JWK, only the thumbprint).
@@ -208,7 +209,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get(profile_id) -> dict`                                        | Get a specific CSR profile with associated accounts.                 |
 | `update(profile_id, name, profile_data, description="") -> dict` | Update a CSR profile (full replacement).                             |
 | `delete(profile_id) -> None`                                     | Delete a CSR profile.                                                |
-| `validate(profile_id, csr_b64) -> dict`                          | Dry-run validate a base64-encoded CSR against a profile.             |
+| `validate(profile_id, csr_b64) -> dict`                          | Dry-run validate a CSR against a profile. `csr_b64` is the DER CSR in **standard** base64 (not base64url). |
 | `assign_account(profile_id, account_id) -> None`                 | Assign a CSR profile to an ACME account.                             |
 | `unassign_account(profile_id, account_id) -> None`               | Remove a profile-account assignment.                                 |
 | `get_for_account(account_id) -> dict \| None`                    | Get the CSR profile assigned to an ACME account. Returns `None` if no profile is assigned. |
@@ -220,15 +221,17 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `search(**filters) -> list[dict]`                         | Search certificates. Filters: `account_id`, `serial`, `fingerprint`, `status`, `domain`, `expiring_before`, `limit`, `offset`. |
 | `get_by_serial(serial) -> dict`                           | Get a certificate by serial number.                                                                                            |
 | `get_by_fingerprint(fingerprint) -> dict`                 | Get a certificate by SHA-256 fingerprint (hex).                                                                                |
-| `bulk_revoke(filter, reason=None, dry_run=False) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (e.g., 4 = superseded). |
+| `search_all(**filters) -> list[dict]`                     | Like `search()`, but follows `Link` headers and returns every page (`limit` sets the page size). |
+| `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (e.g., 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. |
 
-> **Note:** The `fingerprint` filter is available in the library via `client.certificates.search(fingerprint="...")` but is not exposed as a CLI option. For fingerprint lookups in the CLI, use `certificates get-by-fingerprint <SHA256_HEX>` instead.
+> **Note:** `certificates search --fingerprint <SHA256_HEX>` filters the listing; `certificates get-by-fingerprint <SHA256_HEX>` fetches a single certificate.
 
 #### `client.notifications` — Notification Management
 
 | Method                                         | Description                                                |
 |------------------------------------------------|------------------------------------------------------------|
 | `list(*, status, limit, offset) -> list[dict]` | List notifications with optional filters. All parameters are optional. |
+| `list_all(*, status, limit) -> list[dict]`     | Fetch every page of notifications (`limit` sets the page size). |
 | `retry() -> dict`                              | Retry all failed notifications. Returns `{"retried": count}`.         |
 | `purge(days=30) -> dict`                       | Purge sent notifications older than `days` days. Returns `{"purged": count}`. |
 
@@ -281,7 +284,7 @@ List endpoints that support pagination return data via a `PaginatedIterator` int
 
 The pagination follows the `Link: <url>;rel="next"` header convention. `PaginatedIterator` implements the Python iterator protocol — each call to `__next__()` fetches the next page and returns its items as a list. The `collect()` method fetches all pages and returns a flat list.
 
-> **Note:** `list_all()` is currently only available on the `client.audit` resource. Other resources provide single-page `list()` methods.
+> **Note:** `list_all()` is available on `client.audit`, `client.accounts` and `client.notifications`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. In the CLI, `--all` does the same for `audit list`, `accounts list`, `notifications list` and `certificates search`.
 
 ### Thread Safety
 
@@ -366,6 +369,8 @@ The CLI stores configuration in `~/.acmeeh-admin.json`. Values are resolved in t
 2. Environment variables (`ACMEEH_ADMIN_URL`, `ACMEEH_ADMIN_TOKEN`, `ACMEEH_ADMIN_VERIFY_SSL`, `ACMEEH_ADMIN_API_PREFIX`)
 3. Config file (`~/.acmeeh-admin.json`)
 
+The config file holds your bearer token, so it is created readable by its owner only (`0600`) on POSIX systems. `login` honours `--no-verify-ssl`, then `ACMEEH_ADMIN_VERIFY_SSL`, then the saved value.
+
 Config file format (written automatically by `acmeeh-admin login`). Login saves `server_url`, `token`, `api_prefix`, and `verify_ssl`:
 
 ```json
@@ -417,7 +422,7 @@ acmeeh-admin users update <USER_ID> --disabled   # Disable user
 acmeeh-admin users delete <USER_ID>              # Delete user (with confirmation)
 acmeeh-admin users delete <USER_ID> --yes        # Delete without confirmation (scripting)
 acmeeh-admin users me                            # Current user's profile
-acmeeh-admin users reset-password                # Reset current user's password
+acmeeh-admin users reset-password                # Reset current user's password (invalidates all your tokens: log in again)
 ```
 
 #### `accounts` — ACME Account Inspection
@@ -430,6 +435,7 @@ acmeeh-admin accounts list --contact mailto:ops@example.com # Filter by contact 
 acmeeh-admin accounts list --created-after 2026-01-01       # Created on/after date
 acmeeh-admin accounts list --created-before 2026-04-01      # Created before date
 acmeeh-admin accounts list --limit 50 --offset 0            # Paginate results
+acmeeh-admin accounts list --all                           # Every page
 acmeeh-admin accounts get <ACCOUNT_ID>                      # Get a single account
 ```
 
@@ -440,6 +446,7 @@ acmeeh-admin audit list                                     # List recent audit 
 acmeeh-admin audit list --action login --since 2024-01-01   # Filter by action and date
 acmeeh-admin audit list --user-id <ID> --limit 50           # Filter by user with page size
 acmeeh-admin audit list --until 2024-06-01 --cursor <TOKEN> # Paginate with cursor
+acmeeh-admin audit list --all --limit 200                  # Every page
 acmeeh-admin audit export                                                      # Export full log as NDJSON
 acmeeh-admin audit export --action cert.revoke                                 # Export filtered by action
 acmeeh-admin audit export --user-id <ID>                                       # Export filtered by user
@@ -505,10 +512,13 @@ acmeeh-admin certificates search --expiring-before 2024-12-31      # Expiring so
 acmeeh-admin certificates search --account-id <ACCT_ID>            # Filter by account
 acmeeh-admin certificates search --serial <SERIAL>                 # Filter by serial
 acmeeh-admin certificates search --limit 20 --offset 40            # Paginate results
+acmeeh-admin certificates search --fingerprint <SHA256_HEX>       # Filter by fingerprint
+acmeeh-admin certificates search --all --limit 100                # Every page
 acmeeh-admin certificates get <SERIAL>                             # Get by serial number
 acmeeh-admin certificates get-by-fingerprint <SHA256_HEX>          # Get by fingerprint
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --dry-run  # Preview
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 4 # Revoke
+acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 4 --confirm-count 120  # Required when >100 match (count from --dry-run)
 ```
 
 #### `notifications` — Notification Management
@@ -517,6 +527,7 @@ acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 4 
 acmeeh-admin notifications list                          # List all notifications
 acmeeh-admin notifications list --status failed           # Filter by status
 acmeeh-admin notifications list --limit 20 --offset 40    # Paginate results
+acmeeh-admin notifications list --all                    # Every page
 acmeeh-admin notifications retry                          # Retry failed notifications
 acmeeh-admin notifications purge                          # Purge sent notifications (30 days)
 acmeeh-admin notifications purge --days 7                 # Purge older than 7 days
@@ -925,7 +936,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | Method | Path                | Library Method           | CLI Command    |
 |--------|---------------------|--------------------------|----------------|
 | GET    | `/audit-log`        | `client.audit.list()`    | `audit list`   |
-| GET    | `/audit-log` (all)  | `client.audit.list_all()`| —              |
+| GET    | `/audit-log` (all)  | `client.audit.list_all()`| `audit list --all` |
 | POST   | `/audit-log/export` | `client.audit.export()`  | `audit export` |
 
 ### EAB Credentials
