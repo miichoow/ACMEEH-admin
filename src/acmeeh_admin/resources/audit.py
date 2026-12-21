@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import builtins
 import json as _json
+import warnings
 from typing import Any
 
 from acmeeh_admin._pagination import PaginatedIterator, parse_link_next_cursor
+from acmeeh_admin.exceptions import AcmeehExportTruncatedWarning
 from acmeeh_admin.resources._base import BaseResource
 
 
@@ -113,7 +115,13 @@ class AuditResource(BaseResource):
         since: str | None = None,
         until: str | None = None,
     ) -> builtins.list[dict[str, Any]]:
-        """Export audit log as parsed NDJSON entries."""
+        """Export audit log as parsed NDJSON entries.
+
+        The server caps an export (``max_page_size`` x 10 entries, newest
+        first).  When it cuts the export, an
+        :class:`~acmeeh_admin.exceptions.AcmeehExportTruncatedWarning` is
+        issued: narrow the filters, or use :meth:`list_all`, to get the rest.
+        """
         filters: dict[str, str] = {}
         if action is not None:
             filters["action"] = action
@@ -128,6 +136,16 @@ class AuditResource(BaseResource):
             "/audit-log/export",
             json=filters or None,
         )
+        if resp.headers.get("X-Export-Truncated", "").lower() == "true":
+            limit = resp.headers.get("X-Export-Limit")
+            warnings.warn(
+                "The audit export was cut at "
+                + (f"{limit} entries" if limit else "the server's cap")
+                + "; the oldest entries are missing. Narrow the filters "
+                "(for example with since/until) to get the rest.",
+                AcmeehExportTruncatedWarning,
+                stacklevel=2,
+            )
         entries = []
         for line in resp.iter_lines(decode_unicode=True):
             if line:

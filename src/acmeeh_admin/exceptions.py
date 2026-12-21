@@ -42,3 +42,7 @@ class AcmeehConnectionError(AcmeehAdminError):
 
 class AcmeehInvalidArgumentError(ValueError):
     """Raised before any request is sent when an argument cannot be used in a URL path."""
+
+
+class AcmeehExportTruncatedWarning(UserWarning):
+    """The server cut an audit-log export at its cap: the oldest entries are missing."""

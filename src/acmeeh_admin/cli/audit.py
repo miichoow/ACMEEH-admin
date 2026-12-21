@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import warnings
+
 import click
 
 from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
+from acmeeh_admin.exceptions import AcmeehExportTruncatedWarning
 
 
 @click.group()
@@ -84,12 +87,19 @@ def export(
     """Export audit log as NDJSON."""
     import json
 
-    entries = client.audit.export(
-        action=action,
-        user_id=user_id,
-        since=since,
-        until=until,
-    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        entries = client.audit.export(
+            action=action,
+            user_id=user_id,
+            since=since,
+            until=until,
+        )
+    for item in caught:
+        if issubclass(item.category, AcmeehExportTruncatedWarning):
+            click.echo(f"Warning: {item.message}", err=True)
+        else:
+            warnings.warn(item.message, item.category, stacklevel=1)
     if output_file:
         with open(output_file, "w", encoding="utf-8") as f:
             f.writelines(json.dumps(entry, default=str) + "\n" for entry in entries)
