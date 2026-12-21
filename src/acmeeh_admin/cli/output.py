@@ -3,9 +3,23 @@
 from __future__ import annotations
 
 import json
+import sys
 from typing import Any
 
 import click
+
+
+def escape_unencodable_output() -> None:
+    """Escape the characters that the standard streams cannot encode.
+
+    On Windows, redirected output uses a legacy code page: without this, one
+    character outside of it aborts the command with a ``UnicodeEncodeError``.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        # Keep an error handler chosen by the user with PYTHONIOENCODING.
+        if reconfigure and stream.errors in ("strict", "surrogateescape"):
+            reconfigure(errors="backslashreplace")
 
 
 def format_json(data: Any) -> str:

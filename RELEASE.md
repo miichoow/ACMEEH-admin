@@ -32,6 +32,7 @@ Check these before upgrading scripts:
 
 - A redirect that would turn a write into a `GET` is reported as an error: it used to look like a success although nothing was done.
 - Connection drops, non-JSON responses, unwritable output files, invalid tokens and a corrupt config file are reported as errors instead of tracebacks.
+- Characters that the output encoding does not support are escaped instead of aborting the command (redirected output on Windows).
 - An API prefix written without a leading slash is accepted.
 - `logout` and `users reset-password` keep or clear the saved token correctly.
 - `profiles update` without `--description` keeps the current description.

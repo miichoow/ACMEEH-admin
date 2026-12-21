@@ -579,6 +579,7 @@ Table format details:
 
 - Column values longer than 60 characters are truncated with `...`
 - Empty result sets display `(no results)`
+- Characters that the output encoding does not support (for example when redirecting to a file on Windows) are written as escapes such as `\u65e5`; set `PYTHONIOENCODING=utf-8` to keep them
 - Single-record responses (e.g., `users get`, `users me`) are displayed as indented key-value pairs instead of a table
 - Column headers are automatically derived from JSON keys and displayed in uppercase
 - The `--format` flag is a global option and must appear **before** the subcommand: `acmeeh-admin --format json users list`
