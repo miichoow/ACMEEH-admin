@@ -37,7 +37,11 @@ def list_notifications(
         data = client.notifications.list_all(status=status, limit=limit)
     else:
         data = client.notifications.list(status=status, limit=limit, offset=offset)
-    output(data, get_format(ctx))
+    output(
+        data,
+        get_format(ctx),
+        columns=["id", "notification_type", "recipient", "status", "created_at"],
+    )
 
 
 @notifications.command()

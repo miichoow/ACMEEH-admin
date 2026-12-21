@@ -92,4 +92,8 @@ def remove_account(client: AcmeehAdminClient, identifier_id: str, account_id: st
 def list_for_account(ctx, client: AcmeehAdminClient, account_id: str):
     """List allowed identifiers for an ACME account."""
     data = client.identifiers.list_for_account(account_id)
-    output(data, get_format(ctx))
+    output(
+        data,
+        get_format(ctx),
+        columns=["id", "identifier_type", "identifier_value", "created_at"],
+    )
