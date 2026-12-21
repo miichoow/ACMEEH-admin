@@ -578,6 +578,7 @@ acmeeh-admin --format json users list | jq '.[].username'
 Table format details:
 
 - Column values longer than 60 characters are truncated with `...`
+- Line breaks and other control characters in a value are shown as escapes such as `\n`
 - Empty result sets display `(no results)`
 - Characters that the output encoding does not support (for example when redirecting to a file on Windows) are written as escapes such as `\u65e5`; set `PYTHONIOENCODING=utf-8` to keep them
 - Single-record responses (e.g., `users get`, `users me`) are displayed as indented key-value pairs instead of a table
