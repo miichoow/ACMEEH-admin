@@ -81,6 +81,40 @@ class HttpSession:
             response=resp,
         )
 
+    def _send(
+        self,
+        method: str,
+        url: str,
+        *,
+        json: Any = None,
+        params: dict[str, Any] | None = None,
+        stream: bool = False,
+    ) -> requests.Response:
+        """Send a request to an absolute *url*, mapping transport errors and HTTP errors."""
+        try:
+            resp = self._session.request(
+                method,
+                url,
+                headers=self._headers(),
+                json=json,
+                params=params,
+                verify=self.verify,
+                timeout=self.timeout,
+                stream=stream,
+            )
+        except requests.Timeout as exc:
+            # Checked first: ConnectTimeout is both a Timeout and a ConnectionError.
+            raise AcmeehConnectionError(
+                f"Request timed out after {self.timeout}s",
+            ) from exc
+        except (requests.RequestException, ConnectionError) as exc:
+            raise AcmeehConnectionError(
+                f"Cannot connect to {self.base_url}: {exc}",
+            ) from exc
+
+        self._raise_for_error(resp)
+        return resp
+
     def request(
         self,
         method: str,
@@ -89,27 +123,16 @@ class HttpSession:
         json: Any = None,
         params: dict[str, Any] | None = None,
     ) -> requests.Response:
-        try:
-            resp = self._session.request(
-                method,
-                self._url(path),
-                headers=self._headers(),
-                json=json,
-                params=params,
-                verify=self.verify,
-                timeout=self.timeout,
-            )
-        except (requests.ConnectionError, ConnectionError) as exc:
-            raise AcmeehConnectionError(
-                f"Cannot connect to {self.base_url}: {exc}",
-            ) from exc
-        except requests.Timeout as exc:
-            raise AcmeehConnectionError(
-                f"Request timed out after {self.timeout}s",
-            ) from exc
+        return self._send(method, self._url(path), json=json, params=params)
 
-        self._raise_for_error(resp)
-        return resp
+    def get_url(
+        self,
+        url: str,
+        *,
+        params: dict[str, Any] | None = None,
+    ) -> requests.Response:
+        """GET an absolute URL (e.g. a ``Link: rel="next"`` target)."""
+        return self._send("GET", url, params=params)
 
     def get(
         self,
@@ -143,19 +166,4 @@ class HttpSession:
         json: Any = None,
     ) -> requests.Response:
         """POST request that returns a streaming response (for NDJSON)."""
-        try:
-            resp = self._session.post(
-                self._url(path),
-                headers=self._headers(),
-                json=json,
-                verify=self.verify,
-                timeout=self.timeout,
-                stream=True,
-            )
-        except (requests.ConnectionError, ConnectionError) as exc:
-            raise AcmeehConnectionError(
-                f"Cannot connect to {self.base_url}: {exc}",
-            ) from exc
-
-        self._raise_for_error(resp)
-        return resp
+        return self._send("POST", self._url(path), json=json, stream=True)

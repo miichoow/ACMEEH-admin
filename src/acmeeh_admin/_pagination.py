@@ -38,7 +38,6 @@ class PaginatedIterator:
         self._http = http
         self._next_url: str | None = http._url(path)
         self._params: dict[str, Any] | None = params
-        self._first = True
 
     def __iter__(self) -> PaginatedIterator:
         return self
@@ -51,35 +50,15 @@ class PaginatedIterator:
         if self._next_url is None:
             raise StopIteration
 
-        if self._first:
-            resp = self._http.get(
-                "",
-                params=self._params,
-            )
-            # Override: use the actual first URL
-            resp = self._http._session.get(
-                self._next_url,
-                headers=self._http._headers(),
-                params=self._params,
-                verify=self._http.verify,
-                timeout=self._http.timeout,
-            )
-            self._http._raise_for_error(resp)
-            self._first = False
-        else:
-            resp = self._http._session.get(
-                self._next_url,
-                headers=self._http._headers(),
-                verify=self._http.verify,
-                timeout=self._http.timeout,
-            )
-            self._http._raise_for_error(resp)
-
+        # Params only apply to the first request: later URLs (Link headers)
+        # already carry the filters and the paging position.
+        resp = self._http.get_url(self._next_url, params=self._params)
         self._params = None
         self._next_url = parse_link_next(resp.headers.get("Link"))
 
         data = resp.json()
         if not data:
+            self._next_url = None
             raise StopIteration
         return data
 
