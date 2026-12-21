@@ -18,6 +18,7 @@ def notifications():
 @click.option("--status", default=None, help="Filter by status")
 @click.option("--limit", type=int, default=None, help="Page size")
 @click.option("--offset", type=int, default=None, help="Offset")
+@click.option("--all", "fetch_all", is_flag=True, help="Fetch every page")
 @handle_errors
 @pass_client
 @click.pass_context
@@ -27,9 +28,15 @@ def list_notifications(
     status: str | None,
     limit: int | None,
     offset: int | None,
+    fetch_all: bool,
 ):
     """List notifications."""
-    data = client.notifications.list(status=status, limit=limit, offset=offset)
+    if fetch_all:
+        if offset is not None:
+            raise click.UsageError("--offset cannot be combined with --all.")
+        data = client.notifications.list_all(status=status, limit=limit)
+    else:
+        data = client.notifications.list(status=status, limit=limit, offset=offset)
     output(data, get_format(ctx))
 
 

@@ -21,6 +21,7 @@ def audit():
 @click.option("--user-id", default=None, help="Filter by user ID")
 @click.option("--since", default=None, help="Filter: entries after this timestamp")
 @click.option("--until", default=None, help="Filter: entries before this timestamp")
+@click.option("--all", "fetch_all", is_flag=True, help="Fetch every page")
 @handle_errors
 @pass_client
 @click.pass_context
@@ -33,16 +34,19 @@ def list_audit(
     user_id: str | None,
     since: str | None,
     until: str | None,
+    fetch_all: bool,
 ):
-    """List audit log entries (single page)."""
-    data = client.audit.list(
-        limit=limit,
-        cursor=cursor,
-        action=action,
-        user_id=user_id,
-        since=since,
-        until=until,
-    )
+    """List audit log entries (single page, or every page with --all)."""
+    filters = {"action": action, "user_id": user_id, "since": since, "until": until}
+    if fetch_all:
+        if cursor is not None:
+            raise click.UsageError("--cursor cannot be combined with --all.")
+        data = client.audit.list_all(
+            limit=limit,
+            **{k: v for k, v in filters.items() if v is not None},
+        )
+    else:
+        data = client.audit.list(limit=limit, cursor=cursor, **filters)
     output(
         data,
         get_format(ctx),
@@ -79,8 +83,7 @@ def export(
     )
     if output_file:
         with open(output_file, "w", encoding="utf-8") as f:
-            for entry in entries:
-                f.write(json.dumps(entry, default=str) + "\n")
+            f.writelines(json.dumps(entry, default=str) + "\n" for entry in entries)
         click.echo(f"Exported {len(entries)} entries to {output_file}")
     else:
         output(entries, get_format(ctx))
