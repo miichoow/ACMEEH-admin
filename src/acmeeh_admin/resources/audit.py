@@ -7,8 +7,14 @@ import json as _json
 import warnings
 from typing import Any
 
+import requests
+
 from acmeeh_admin._pagination import PaginatedIterator, parse_link_next_cursor
-from acmeeh_admin.exceptions import AcmeehExportTruncatedWarning
+from acmeeh_admin.exceptions import (
+    AcmeehAdminError,
+    AcmeehConnectionError,
+    AcmeehExportTruncatedWarning,
+)
 from acmeeh_admin.resources._base import BaseResource
 
 
@@ -147,7 +153,20 @@ class AuditResource(BaseResource):
                 stacklevel=2,
             )
         entries = []
-        for line in resp.iter_lines(decode_unicode=True):
-            if line:
-                entries.append(_json.loads(line))
+        try:
+            with resp:
+                for line in resp.iter_lines(decode_unicode=True):
+                    if line:
+                        entries.append(_json.loads(line))
+        except requests.RequestException as exc:
+            raise AcmeehConnectionError(
+                f"The audit export was interrupted: {exc}",
+            ) from exc
+        except ValueError as exc:
+            # For example the sign-in page of a proxy.
+            raise AcmeehAdminError(
+                status_code=resp.status_code,
+                detail="The server returned a response that is not valid NDJSON",
+                response=resp,
+            ) from exc
         return entries

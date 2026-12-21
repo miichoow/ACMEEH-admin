@@ -102,8 +102,13 @@ def export(
         else:
             warnings.warn(item.message, item.category, stacklevel=1)
     if output_file:
-        with open(output_file, "w", encoding="utf-8") as f:
-            f.writelines(json.dumps(entry, default=str) + "\n" for entry in entries)
+        try:
+            with open(output_file, "w", encoding="utf-8") as f:
+                f.writelines(
+                    json.dumps(entry, default=str) + "\n" for entry in entries
+                )
+        except OSError as exc:
+            raise click.ClickException(f"Cannot write {output_file}: {exc}") from exc
         click.echo(f"Exported {len(entries)} entries to {output_file}")
     else:
         output(entries, get_format(ctx))

@@ -112,7 +112,8 @@ class HttpSession:
         if "json" in content_type:
             try:
                 body = resp.json()
-            except ValueError:
+            except (ValueError, requests.RequestException):
+                # Not JSON, or a streamed body that could not be read.
                 body = None
             # A proxy or firewall may answer with JSON that is not an RFC 7807 object.
             if isinstance(body, dict):
