@@ -79,7 +79,8 @@ class HttpSession:
         api_prefix: str = "/api",
     ) -> None:
         self.base_url = base_url.rstrip("/")
-        self.api_prefix = api_prefix.rstrip("/")
+        prefix = api_prefix.strip("/")
+        self.api_prefix = f"/{prefix}" if prefix else ""
         self.token = token
         self.verify = verify_ssl
         self.timeout = timeout
