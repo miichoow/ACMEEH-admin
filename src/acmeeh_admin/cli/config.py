@@ -117,8 +117,11 @@ def get_verify_ssl(cli_value: bool | None, server_url: str | None = None) -> boo
     return cfg.get("verify_ssl", True)
 
 
-def get_api_prefix(cli_value: str | None) -> str:
-    """Resolve API prefix: CLI flag > env > config file > default ``/api``."""
+def get_api_prefix(cli_value: str | None, server_url: str | None = None) -> str:
+    """Resolve API prefix: CLI flag > env > config file > default ``/api``.
+
+    A saved value only applies to the server it was saved for.
+    """
     import os
 
     if cli_value is not None:
@@ -127,4 +130,6 @@ def get_api_prefix(cli_value: str | None) -> str:
     if env is not None:
         return env
     cfg = load_config()
+    if not is_saved_server(server_url, cfg):
+        return "/api"
     return cfg.get("api_prefix", "/api")

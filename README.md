@@ -376,7 +376,7 @@ The CLI stores configuration in `~/.acmeeh-admin.json`. Values are resolved in t
 2. Environment variables (`ACMEEH_ADMIN_URL`, `ACMEEH_ADMIN_TOKEN`, `ACMEEH_ADMIN_VERIFY_SSL`, `ACMEEH_ADMIN_API_PREFIX`)
 3. Config file (`~/.acmeeh-admin.json`)
 
-The saved token and `verify_ssl` value are only used with the saved `server_url`: when `--server` or `ACMEEH_ADMIN_URL` names another server, the CLI does not send the token there (it prints a warning) and verifies SSL unless told otherwise.
+The saved token, `verify_ssl` and `api_prefix` values are only used with the saved `server_url`: when `--server` or `ACMEEH_ADMIN_URL` names another server, the CLI does not send the token there (it prints a warning), verifies SSL and uses the `/api` prefix unless told otherwise.
 
 The config file holds your bearer token, so it is created readable by its owner only (`0600`) on POSIX systems. `login` honours `--no-verify-ssl`, then `ACMEEH_ADMIN_VERIFY_SSL`, then the saved value.
 

@@ -5,7 +5,7 @@ Python client library and CLI for the [ACMEEH](https://github.com/miichoow/ACMEE
 ## Security fixes
 
 - A `~/.netrc` entry for the server no longer replaces the bearer token, and netrc passwords are never sent.
-- The saved token and `verify_ssl` value are only used with the server they were saved for.
+- The saved token, `verify_ssl` and `api_prefix` values are only used with the server they were saved for.
 - Identifiers, serials and fingerprints are percent-encoded in URL paths.
 - Pagination always uses the configured server URL, not the host named in a `Link` header.
 - The CLI config file is created with `0600` permissions.
@@ -24,7 +24,7 @@ Python client library and CLI for the [ACMEEH](https://github.com/miichoow/ACMEE
 Check these before upgrading scripts:
 
 - `audit export` writes NDJSON to stdout whatever `--format` is (it printed a table, or a JSON array).
-- With `--server` or `ACMEEH_ADMIN_URL` naming another server than the saved one, pass a token or log in again.
+- With `--server` or `ACMEEH_ADMIN_URL` naming another server than the saved one, pass a token or log in again, and pass `--api-prefix` if it is not `/api`.
 - `notifications list --status` accepts only `pending`, `sent` and `failed`, and exits with code 2 otherwise.
 - `certificates bulk-revoke` exits with code 1 when some certificates could not be revoked.
 - An empty response where JSON is expected raises `AcmeehAdminError`.

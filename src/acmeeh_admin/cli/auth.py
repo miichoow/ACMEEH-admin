@@ -33,7 +33,7 @@ def login(ctx):
     username = click.prompt("Username")
     password = click.prompt("Password", hide_input=True)
 
-    api_prefix = get_api_prefix(ctx.obj.get("api_prefix"))
+    api_prefix = get_api_prefix(ctx.obj.get("api_prefix"), server_url)
     # --no-verify-ssl wins; otherwise honour ACMEEH_ADMIN_VERIFY_SSL / the saved config.
     verify_ssl = get_verify_ssl(
         False if ctx.obj.get("verify_ssl") is False else None, server_url
