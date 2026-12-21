@@ -35,7 +35,7 @@ dev = [
     "pytest>=7",
     "pytest-cov>=4",
     "responses>=0.23",
-    "ruff>=0.4",
+    "ruff>=0.4,<0.18",
     "mypy>=1.8",
     "types-requests>=2.28",
 ]
@@ -50,6 +50,9 @@ acmeeh-admin = "acmeeh_admin.cli.main:cli"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
 
 [tool.mypy]
 packages = ["acmeeh_admin"]
