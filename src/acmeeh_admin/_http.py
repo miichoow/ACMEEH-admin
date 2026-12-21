@@ -96,6 +96,10 @@ class HttpSession:
     def _headers(self) -> dict[str, str]:
         headers: dict[str, str] = {"Accept": "application/json"}
         if self.token:
+            if not self.token.isascii():
+                raise AcmeehInvalidArgumentError(
+                    "The token contains non-ASCII characters and cannot be sent"
+                )
             headers["Authorization"] = f"Bearer {self.token}"
         return headers
 
