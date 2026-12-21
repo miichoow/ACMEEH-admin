@@ -95,6 +95,7 @@ class TestNextCursor:
         result = invoke("audit", "list", "--limit", "1")
         assert result.exit_code == 0
         assert "--cursor CUR123" in result.output
+        assert "repeat the same filters" in result.output
 
     def test_json_stdout_stays_valid_json(self, runner, mock_client):
         import json

@@ -61,7 +61,8 @@ def list_audit(
     if next_cursor:
         # stderr keeps stdout a clean table / JSON document.
         click.echo(
-            f"More entries available: pass --cursor {next_cursor} for the next page.",
+            f"More entries available: pass --cursor {next_cursor} for the next page "
+            "(repeat the same filters).",
             err=True,
         )
 
