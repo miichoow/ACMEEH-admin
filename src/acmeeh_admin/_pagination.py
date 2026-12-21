@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from acmeeh_admin._http import HttpSession
 
@@ -22,11 +23,27 @@ def parse_link_next(header: str | None) -> str | None:
     return match.group(1) if match else None
 
 
+def parse_link_next_query(header: str | None) -> str | None:
+    """Return only the query string of the ``rel="next"`` URL of a Link header.
+
+    The scheme, host and path of the link are deliberately dropped: the server
+    builds them from the request it received, so behind a reverse proxy they can
+    name an internal host, and following them would also send the bearer token
+    to whatever host the link names.  Returns ``None`` when there is no next
+    link or when it carries no query (it could not lead to another page).
+    """
+    url = parse_link_next(header)
+    if url is None:
+        return None
+    return urlsplit(url).query or None
+
+
 class PaginatedIterator:
     """Lazily iterate over paginated API responses.
 
-    Follows ``Link: <url>;rel="next"`` headers to fetch subsequent pages.
-    Yields individual items (dicts) from each page's JSON array.
+    Follows ``Link: <url>;rel="next"`` headers to fetch subsequent pages.  Only
+    the query string of the link is used; the request is always sent to the
+    configured base URL.  Yields individual items (dicts) from each page's JSON array.
     """
 
     def __init__(
@@ -36,8 +53,11 @@ class PaginatedIterator:
         params: dict[str, Any] | None = None,
     ) -> None:
         self._http = http
-        self._next_url: str | None = http._url(path)
+        self._url = http._url(path)
         self._params: dict[str, Any] | None = params
+        self._query: str | None = None
+        self._started = False
+        self._done = False
 
     def __iter__(self) -> PaginatedIterator:
         return self
@@ -47,18 +67,25 @@ class PaginatedIterator:
 
         Raises ``StopIteration`` when no more pages exist.
         """
-        if self._next_url is None:
+        if self._done:
             raise StopIteration
 
-        # Params only apply to the first request: later URLs (Link headers)
-        # already carry the filters and the paging position.
-        resp = self._http.get_url(self._next_url, params=self._params)
-        self._params = None
-        self._next_url = parse_link_next(resp.headers.get("Link"))
+        if not self._started:
+            resp = self._http.get_url(self._url, params=self._params)
+            self._started = True
+        else:
+            # The query of a Link header already carries the filters and the
+            # paging position, so the first request's params are not repeated.
+            resp = self._http.get_url(f"{self._url}?{self._query}")
+
+        next_query = parse_link_next_query(resp.headers.get("Link"))
+        # A link that repeats the current query would loop forever.
+        self._done = next_query is None or next_query == self._query
+        self._query = next_query
 
         data = resp.json()
         if not data:
-            self._next_url = None
+            self._done = True
             raise StopIteration
         return data
 
