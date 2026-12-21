@@ -31,6 +31,38 @@ def quote_segment(value: Any) -> str:
     return quote(text, safe="")
 
 
+def _url_credentials_auth(
+    request: requests.PreparedRequest,
+) -> requests.PreparedRequest:
+    """Authentication hook of the session.
+
+    Its presence stops ``requests`` from reading ``~/.netrc``, which would
+    replace the bearer token with the netrc login and send that password to the
+    server.  Credentials written in the base URL still apply when there is no
+    token.
+    """
+    if "Authorization" not in request.headers:
+        username, password = requests.utils.get_auth_from_url(request.url or "")
+        if username or password:
+            return requests.auth.HTTPBasicAuth(username, password)(request)
+    return request
+
+
+class _Session(requests.Session):
+    """``requests.Session`` that never takes credentials from netrc."""
+
+    def rebuild_auth(
+        self,
+        prepared_request: requests.PreparedRequest,
+        response: requests.Response,
+    ) -> None:
+        """On a redirect, drop the token if the host changes, and add nothing."""
+        if "Authorization" in prepared_request.headers and self.should_strip_auth(
+            str(response.request.url), str(prepared_request.url)
+        ):
+            del prepared_request.headers["Authorization"]
+
+
 class HttpSession:
     """Thin wrapper around ``requests.Session``.
 
@@ -51,7 +83,8 @@ class HttpSession:
         self.token = token
         self.verify = verify_ssl
         self.timeout = timeout
-        self._session = requests.Session()
+        self._session = _Session()
+        self._session.auth = _url_credentials_auth
         if not verify_ssl:
             import urllib3
 
