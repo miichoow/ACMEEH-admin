@@ -84,3 +84,33 @@ class TestNonObjectErrorBodies:
         with pytest.raises(AcmeehAdminError) as exc:
             client.users.me()
         assert (exc.value.detail, exc.value.error_type) == ("nope", "urn:x")
+
+
+class TestNonJsonSuccess:
+    def test_html_200_raises_typed_error(self, client, mocked_responses):
+        mocked_responses.add(
+            responses.GET,
+            "https://acme.test/api/me",
+            body="<html>sign in</html>",
+            status=200,
+            content_type="text/html",
+        )
+        with pytest.raises(AcmeehAdminError) as exc:
+            client.users.me()
+        assert exc.value.status_code == 200
+        assert "not valid JSON" in exc.value.detail
+
+    def test_empty_204_is_fine(self, client, mocked_responses):
+        mocked_responses.add(
+            responses.DELETE, "https://acme.test/api/users/abc", status=204
+        )
+        client.users.delete("abc")
+
+    def test_json_null_is_fine(self, client, mocked_responses):
+        mocked_responses.add(
+            responses.GET,
+            "https://acme.test/api/accounts/a/csr-profile",
+            body="null",
+            content_type="application/json",
+        )
+        assert client.profiles.get_for_account("a") is None

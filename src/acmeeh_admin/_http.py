@@ -135,7 +135,27 @@ class HttpSession:
             ) from exc
 
         self._raise_for_error(resp)
+        if not stream:
+            self._require_json_body(resp)
         return resp
+
+    @staticmethod
+    def _require_json_body(resp: requests.Response) -> None:
+        """Refuse a successful response whose non-empty body is not JSON.
+
+        A proxy or captive portal can answer 200 with an HTML page; callers
+        would otherwise fail with a raw ``JSONDecodeError``.
+        """
+        if not resp.content:
+            return
+        try:
+            resp.json()
+        except ValueError as exc:
+            raise AcmeehAdminError(
+                status_code=resp.status_code,
+                detail="The server returned a response that is not valid JSON",
+                response=resp,
+            ) from exc
 
     def request(
         self,
