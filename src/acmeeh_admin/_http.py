@@ -79,10 +79,14 @@ class HttpSession:
         if "json" in content_type:
             try:
                 body = resp.json()
-                detail = body.get("detail", detail)
-                error_type = body.get("type", error_type)
-            except (ValueError, KeyError):
-                pass
+            except ValueError:
+                body = None
+            # A proxy or firewall may answer with JSON that is not an RFC 7807 object.
+            if isinstance(body, dict):
+                if isinstance(body.get("detail"), str):
+                    detail = body["detail"]
+                if isinstance(body.get("type"), str):
+                    error_type = body["type"]
 
         if resp.status_code in (401, 403):
             raise AcmeehAuthenticationError(
