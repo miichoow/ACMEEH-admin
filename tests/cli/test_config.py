@@ -49,16 +49,20 @@ class TestGetServerUrl:
     def test_config_fallback(self, tmp_path):
         fake_path = tmp_path / ".acmeeh-admin.json"
         fake_path.write_text(json.dumps({"server_url": "https://cfg"}))
-        with patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path):
-            with patch.dict("os.environ", {}, clear=True):
-                result = get_server_url(None)
-                assert result == "https://cfg"
+        with (
+            patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path),
+            patch.dict("os.environ", {}, clear=True),
+        ):
+            result = get_server_url(None)
+            assert result == "https://cfg"
 
     def test_returns_none_when_nothing(self, tmp_path):
         fake_path = tmp_path / ".acmeeh-admin.json"
-        with patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path):
-            with patch.dict("os.environ", {}, clear=True):
-                assert get_server_url(None) is None
+        with (
+            patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path),
+            patch.dict("os.environ", {}, clear=True),
+        ):
+            assert get_server_url(None) is None
 
 
 class TestGetToken:
@@ -72,9 +76,11 @@ class TestGetToken:
     def test_config_fallback(self, tmp_path):
         fake_path = tmp_path / ".acmeeh-admin.json"
         fake_path.write_text(json.dumps({"token": "cfg-tok"}))
-        with patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path):
-            with patch.dict("os.environ", {}, clear=True):
-                assert get_token(None) == "cfg-tok"
+        with (
+            patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path),
+            patch.dict("os.environ", {}, clear=True),
+        ):
+            assert get_token(None) == "cfg-tok"
 
 
 class TestGetVerifySsl:
@@ -96,15 +102,19 @@ class TestGetVerifySsl:
     def test_config_fallback(self, tmp_path):
         fake_path = tmp_path / ".acmeeh-admin.json"
         fake_path.write_text(json.dumps({"verify_ssl": False}))
-        with patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path):
-            with patch.dict("os.environ", {}, clear=True):
-                assert get_verify_ssl(None) is False
+        with (
+            patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path),
+            patch.dict("os.environ", {}, clear=True),
+        ):
+            assert get_verify_ssl(None) is False
 
     def test_default_true(self, tmp_path):
         fake_path = tmp_path / ".acmeeh-admin.json"
-        with patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path):
-            with patch.dict("os.environ", {}, clear=True):
-                assert get_verify_ssl(None) is True
+        with (
+            patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path),
+            patch.dict("os.environ", {}, clear=True),
+        ):
+            assert get_verify_ssl(None) is True
 
 
 class TestGetApiPrefix:
@@ -118,12 +128,16 @@ class TestGetApiPrefix:
     def test_config_fallback(self, tmp_path):
         fake_path = tmp_path / ".acmeeh-admin.json"
         fake_path.write_text(json.dumps({"api_prefix": "/admin"}))
-        with patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path):
-            with patch.dict("os.environ", {}, clear=True):
-                assert get_api_prefix(None) == "/admin"
+        with (
+            patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path),
+            patch.dict("os.environ", {}, clear=True),
+        ):
+            assert get_api_prefix(None) == "/admin"
 
     def test_default(self, tmp_path):
         fake_path = tmp_path / ".acmeeh-admin.json"
-        with patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path):
-            with patch.dict("os.environ", {}, clear=True):
-                assert get_api_prefix(None) == "/api"
+        with (
+            patch("acmeeh_admin.cli.config.CONFIG_PATH", fake_path),
+            patch.dict("os.environ", {}, clear=True),
+        ):
+            assert get_api_prefix(None) == "/api"
