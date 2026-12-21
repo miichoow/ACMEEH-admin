@@ -254,13 +254,22 @@ class TestLoginVerifySsl:
 
 
 class TestLogout:
-    def _run(self, runner, mock_client):
+    def _run(self, runner, mock_client, token="tok"):
+        mock_client.token = token
         with patch(
             "acmeeh_admin.cli._helpers.AcmeehAdminClient", return_value=mock_client
         ):
             return runner.invoke(
-                cli, ["--server", "https://t", "--token", "tok", "logout"]
+                cli, ["--server", "https://t", "--token", token, "logout"]
             )
+
+    def test_other_token_keeps_the_saved_one(self, runner, mock_client):
+        config.save_config({"token": "saved", "server_url": "https://t"})
+        result = self._run(runner, mock_client, token="other")
+        assert result.exit_code == 0
+        assert "Logged out." in result.output
+        assert "saved token was not the one used" in result.output
+        assert config.load_config()["token"] == "saved"
 
     def test_success_clears_token(self, runner, mock_client):
         config.save_config({"token": "tok", "server_url": "https://t"})

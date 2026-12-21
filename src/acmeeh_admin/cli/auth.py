@@ -69,6 +69,7 @@ def logout(client: AcmeehAdminClient):
     if not client.token:
         click.echo("Not logged in: there is no token to revoke.")
         return
+    used_token = client.token
     try:
         client.logout()
         message = "Logged out."
@@ -79,6 +80,11 @@ def logout(client: AcmeehAdminClient):
         # by a password change): nothing to revoke, but still drop the local copy.
         message = f"Token was already invalid on the server ({exc.detail}); cleared local token."
     cfg = load_config()
-    cfg.pop("token", None)
-    save_config(cfg)
+    # Another token (--token / ACMEEH_ADMIN_TOKEN) may have been revoked: the
+    # saved one is still valid on the server and must not be forgotten.
+    if cfg.get("token") == used_token:
+        cfg.pop("token", None)
+        save_config(cfg)
+    elif "token" in cfg:
+        message += " The saved token was not the one used, so it was kept."
     click.echo(message)
