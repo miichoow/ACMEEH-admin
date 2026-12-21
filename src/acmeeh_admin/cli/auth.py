@@ -66,6 +66,9 @@ def login(ctx):
 @pass_client
 def logout(client: AcmeehAdminClient):
     """Revoke the current token and clear saved credentials."""
+    if not client.token:
+        click.echo("Not logged in: there is no token to revoke.")
+        return
     try:
         client.logout()
         message = "Logged out."
