@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import requests
 
@@ -49,7 +49,36 @@ def _url_credentials_auth(
 
 
 class _Session(requests.Session):
-    """``requests.Session`` that never takes credentials from netrc."""
+    """``requests.Session`` that never takes credentials from netrc.
+
+    It also refuses the redirects that would change the method of a request.
+    """
+
+    def rebuild_method(
+        self,
+        prepared_request: requests.PreparedRequest,
+        response: requests.Response,
+    ) -> None:
+        """Refuse a redirect that would turn a write into a ``GET``.
+
+        ``requests`` follows a 301, 302 or 303 answer to a ``POST`` (and a 302
+        or 303 answer to any other method) with a ``GET``: the operation would
+        not be carried out, yet its answer would look like a success.
+        """
+        method = prepared_request.method
+        super().rebuild_method(prepared_request, response)
+        if prepared_request.method != method:
+            target = urlsplit(str(prepared_request.url))
+            raise AcmeehAdminError(
+                status_code=response.status_code,
+                detail=(
+                    f"The server redirected this {method} request to "
+                    f"{target.scheme}://{target.netloc.rpartition('@')[2]}{target.path}; "
+                    "it was not followed because the request would become a "
+                    f"{prepared_request.method}. Use the final address as the server URL"
+                ),
+                response=response,
+            )
 
     def rebuild_auth(
         self,

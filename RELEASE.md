@@ -30,6 +30,7 @@ Check these before upgrading scripts:
 
 ## Other fixes
 
+- A redirect that would turn a write into a `GET` is reported as an error: it used to look like a success although nothing was done.
 - Connection drops, non-JSON responses, unwritable output files, invalid tokens and a corrupt config file are reported as errors instead of tracebacks.
 - An API prefix written without a leading slash is accepted.
 - `logout` and `users reset-password` keep or clear the saved token correctly.

@@ -272,6 +272,8 @@ except AcmeehAdminError as e:
     print(f"Raw response: {e.response}")
 ```
 
+A redirect (301, 302 or 303) that would turn a write request into a `GET` is refused with an `AcmeehAdminError` that names the new address, because the operation would not be carried out: use the final address (for example `https://` instead of `http://`) as the server URL. 307 and 308 redirects are followed.
+
 Identifiers, serials and fingerprints passed to the methods are percent-encoded into a single URL path segment, so they can never change which endpoint is called. An empty value, `.` or `..` cannot be used as a path segment: the library raises `AcmeehInvalidArgumentError` (a `ValueError`) before sending anything, and the CLI prints it as an error and exits with code 1.
 
 Error attributes:
