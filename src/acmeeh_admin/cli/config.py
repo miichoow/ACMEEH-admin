@@ -7,14 +7,28 @@ import json
 import os
 from pathlib import Path
 
+import click
+
 CONFIG_PATH = Path.home() / ".acmeeh-admin.json"
 
 
 def load_config() -> dict:
     """Load the CLI config file, returning empty dict if missing."""
-    if CONFIG_PATH.exists():
-        return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    return {}
+    if not CONFIG_PATH.exists():
+        return {}
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise click.ClickException(
+            f"Cannot read the config file {CONFIG_PATH} ({exc}). "
+            "Fix or delete it, then run 'acmeeh-admin login'."
+        ) from exc
+    if not isinstance(data, dict):
+        raise click.ClickException(
+            f"The config file {CONFIG_PATH} must contain a JSON object. "
+            "Fix or delete it, then run 'acmeeh-admin login'."
+        )
+    return data
 
 
 def save_config(data: dict) -> None:
