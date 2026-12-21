@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from acmeeh_admin._pagination import PaginatedIterator
 from acmeeh_admin.resources._base import BaseResource
 
 
@@ -18,6 +19,14 @@ class CertificatesResource(BaseResource):
         """
         params = {k: v for k, v in filters.items() if v is not None}
         return self._http.get("/certificates", params=params).json()
+
+    def search_all(self, **filters: Any) -> list[dict[str, Any]]:
+        """Search certificates and follow ``Link`` headers to collect every page.
+
+        Accepts the same filters as :meth:`search`; ``limit`` sets the page size.
+        """
+        params = {k: v for k, v in filters.items() if v is not None}
+        return PaginatedIterator(self._http, "/certificates", params=params).collect()
 
     def get_by_serial(self, serial: str) -> dict[str, Any]:
         """Get a certificate by serial number."""
@@ -34,6 +43,7 @@ class CertificatesResource(BaseResource):
         filter: dict[str, Any],
         reason: int | None = None,
         dry_run: bool = False,
+        confirm_count: int | None = None,
     ) -> dict[str, Any]:
         """Revoke multiple certificates matching a filter.
 
@@ -41,10 +51,15 @@ class CertificatesResource(BaseResource):
             filter: Search criteria (account_id, serial_numbers, domain, etc.)
             reason: RFC 5280 revocation reason code.
             dry_run: If True, return matching count without revoking.
+            confirm_count: Number of matching certificates, required by the
+                server when more than 100 certificates match (run with
+                ``dry_run=True`` first to obtain it).
         """
         body: dict[str, Any] = {"filter": filter, "dry_run": dry_run}
         if reason is not None:
             body["reason"] = reason
+        if confirm_count is not None:
+            body["confirm_count"] = confirm_count
         return self._http.post(
             "/certificates/bulk-revoke",
             json=body,

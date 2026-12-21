@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 from typing import Any
 
+from acmeeh_admin._pagination import PaginatedIterator
 from acmeeh_admin.resources._base import BaseResource
 
 
@@ -27,6 +28,20 @@ class NotificationsResource(BaseResource):
         if offset is not None:
             params["offset"] = offset
         return self._http.get("/notifications", params=params).json()
+
+    def list_all(
+        self,
+        *,
+        status: str | None = None,
+        limit: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of notifications (``limit`` sets the page size)."""
+        params: dict[str, Any] = {}
+        if status is not None:
+            params["status"] = status
+        if limit is not None:
+            params["limit"] = limit
+        return PaginatedIterator(self._http, "/notifications", params=params).collect()
 
     def retry(self) -> dict[str, Any]:
         """Retry failed notifications. Returns {"retried": count}."""
