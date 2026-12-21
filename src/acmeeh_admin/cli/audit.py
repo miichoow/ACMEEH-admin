@@ -75,9 +75,7 @@ def list_audit(
 @click.option("--output-file", "-o", default=None, help="Write NDJSON to file")
 @handle_errors
 @pass_client
-@click.pass_context
 def export(
-    ctx,
     client: AcmeehAdminClient,
     action: str | None,
     user_id: str | None,
@@ -85,7 +83,7 @@ def export(
     until: str | None,
     output_file: str | None,
 ):
-    """Export audit log as NDJSON."""
+    """Export audit log as NDJSON (one JSON entry per line, whatever --format is)."""
     import json
 
     with warnings.catch_warnings(record=True) as caught:
@@ -111,4 +109,5 @@ def export(
             raise click.ClickException(f"Cannot write {output_file}: {exc}") from exc
         click.echo(f"Exported {len(entries)} entries to {output_file}")
     else:
-        output(entries, get_format(ctx))
+        for entry in entries:
+            click.echo(json.dumps(entry, default=str))

@@ -41,7 +41,7 @@ def test_warning_goes_to_stderr_and_stdout_stays_clean(runner, mock_client):
             ],
         )
     assert result.exit_code == 0
-    assert json.loads(result.stdout) == [ENTRY]
+    assert [json.loads(line) for line in result.stdout.splitlines()] == [ENTRY]
     assert "Warning: cut at 10000 entries" in result.stderr
 
 

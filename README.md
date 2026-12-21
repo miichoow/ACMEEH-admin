@@ -455,7 +455,7 @@ acmeeh-admin audit list --action login --since 2024-01-01   # Filter by action a
 acmeeh-admin audit list --user-id <ID> --limit 50           # Filter by user with page size
 acmeeh-admin audit list --until 2024-06-01 --cursor <TOKEN> # Next page (the cursor is printed on stderr when more entries exist)
 acmeeh-admin audit list --all --limit 200                  # Every page
-acmeeh-admin audit export                                                      # Export as NDJSON (the server caps it, see below)
+acmeeh-admin audit export                                                      # Export as NDJSON on stdout, whatever --format is (the server caps it)
 acmeeh-admin audit export --action bulk_revoke                                 # Export filtered by action
 acmeeh-admin audit export --user-id <ID>                                       # Export filtered by user
 acmeeh-admin audit export --since 2024-01-01 --until 2024-02-01               # Export date range
