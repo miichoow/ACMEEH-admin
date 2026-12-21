@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 CERT = {
     "serial_number": "ABC123",
     "san_values": ["example.com"],
@@ -71,6 +73,31 @@ class TestBulkRevoke:
         filt = json.dumps({"domain": "example.com"})
         result = invoke("certificates", "bulk-revoke", filt)
         assert result.exit_code == 0
+
+    @pytest.mark.parametrize("fmt", ["table", "json"])
+    def test_bulk_revoke_with_failures_exits_1(self, invoke, mock_client, fmt):
+        errors = [{"serial_number": str(n), "error": "CA error"} for n in range(50)]
+        mock_client.certificates.bulk_revoke.return_value = {
+            "revoked": 10,
+            "errors": errors,
+            "total_matched": 70,
+        }
+        result = invoke(
+            "--format", fmt, "certificates", "bulk-revoke", '{"domain":"a"}'
+        )
+        assert result.exit_code == 1
+        assert "60 certificate(s) could not be revoked" in result.stderr
+        assert "CA error" in result.stdout
+
+    def test_bulk_revoke_without_failures_exits_0(self, invoke, mock_client):
+        mock_client.certificates.bulk_revoke.return_value = {
+            "revoked": 2,
+            "errors": [],
+            "total_matched": 2,
+        }
+        result = invoke("certificates", "bulk-revoke", '{"domain":"a"}')
+        assert result.exit_code == 0
+        assert result.stderr == ""
 
     def test_bulk_revoke_with_options(self, invoke, mock_client):
         mock_client.certificates.bulk_revoke.return_value = {

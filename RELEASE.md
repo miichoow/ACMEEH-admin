@@ -26,6 +26,7 @@ Check these before upgrading scripts:
 - `audit export` writes NDJSON to stdout whatever `--format` is (it printed a table, or a JSON array).
 - With `--server` or `ACMEEH_ADMIN_URL` naming another server than the saved one, pass a token or log in again.
 - `notifications list --status` accepts only `pending`, `sent` and `failed`, and exits with code 2 otherwise.
+- `certificates bulk-revoke` exits with code 1 when some certificates could not be revoked.
 - An empty response where JSON is expected raises `AcmeehAdminError`.
 
 ## Other fixes

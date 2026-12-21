@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from typing import Any
 
 import click
@@ -121,7 +122,10 @@ def bulk_revoke(
     dry_run: bool,
     confirm_count: int | None,
 ):
-    """Bulk revoke certificates. FILTER_JSON is a JSON filter object."""
+    """Bulk revoke certificates. FILTER_JSON is a JSON filter object.
+
+    Exits with code 1 when some of the matching certificates were not revoked.
+    """
     data = client.certificates.bulk_revoke(
         filter_json,
         reason=reason,
@@ -129,3 +133,8 @@ def bulk_revoke(
         confirm_count=confirm_count,
     )
     output(data, get_format(ctx))
+    if data.get("errors"):
+        # The server lists 50 errors at most: only the counts give the total.
+        failed = data["total_matched"] - data["revoked"]
+        click.echo(f"Error: {failed} certificate(s) could not be revoked.", err=True)
+        sys.exit(1)

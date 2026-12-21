@@ -614,7 +614,7 @@ Commands that return structured data (`create`, `get`, `list`, `search`, `me`, `
 | Code | Meaning |
 |------|---------|
 | `0`  | Success |
-| `1`  | Error — API error, connection failure, unreadable config file, or missing configuration |
+| `1`  | Error — API error, connection failure, certificates that `bulk-revoke` could not revoke (listed under `errors`), unreadable config file, or missing configuration |
 | `2`  | Usage error — invalid option or argument (for example an unknown `--status`, invalid JSON for `FILTER_JSON`, or `users update` with nothing to update) |
 
 All API errors and connection failures are caught by the `handle_errors` decorator and printed to stderr before exiting with code 1. Missing server URL also exits with code 1.
