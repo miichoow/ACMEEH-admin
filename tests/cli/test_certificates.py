@@ -45,6 +45,7 @@ class TestSearch:
             status="active",
             account_id="acc-1",
             serial="XYZ",
+            fingerprint=None,
             expiring_before="2026-06-01",
             limit=5,
             offset=0,
@@ -85,4 +86,5 @@ class TestBulkRevoke:
             {"domain": "test.com"},
             reason=4,
             dry_run=True,
+            confirm_count=None,
         )
