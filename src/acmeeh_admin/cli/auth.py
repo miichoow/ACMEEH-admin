@@ -35,7 +35,9 @@ def login(ctx):
 
     api_prefix = get_api_prefix(ctx.obj.get("api_prefix"))
     # --no-verify-ssl wins; otherwise honour ACMEEH_ADMIN_VERIFY_SSL / the saved config.
-    verify_ssl = get_verify_ssl(False if ctx.obj.get("verify_ssl") is False else None)
+    verify_ssl = get_verify_ssl(
+        False if ctx.obj.get("verify_ssl") is False else None, server_url
+    )
     client = AcmeehAdminClient(
         server_url,
         verify_ssl=verify_ssl,

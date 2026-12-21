@@ -37,12 +37,14 @@ def pass_client(f):
             )
             sys.exit(1)
 
-        token = get_token(ctx.obj.get("token"))
+        token = get_token(ctx.obj.get("token"), server_url)
         api_prefix = get_api_prefix(ctx.obj.get("api_prefix"))
         # Resolve verify_ssl: CLI --no-verify-ssl sets False, else check config/env
         cli_verify = ctx.obj.get("verify_ssl")
         # Only treat as explicit CLI override if --no-verify-ssl was actually passed
-        verify_ssl = get_verify_ssl(cli_verify if cli_verify is False else None)
+        verify_ssl = get_verify_ssl(
+            cli_verify if cli_verify is False else None, server_url
+        )
         client = AcmeehAdminClient(
             server_url,
             token=token,
