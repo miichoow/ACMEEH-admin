@@ -94,7 +94,9 @@ from acmeeh_admin import (
     AcmeehAdminError,           # Base exception for HTTP 4xx/5xx
     AcmeehAuthenticationError,  # 401/403 errors
     AcmeehConnectionError,      # Unreachable server / timeout
-    __version__,                # Package version string (e.g. "0.1.0")
+    AcmeehInvalidArgumentError, # Argument that cannot be sent (a ValueError)
+    AcmeehExportTruncatedWarning,  # Warning: the server cut an audit export
+    __version__,                # Package version string (e.g. "1.1.0")
 )
 ```
 
@@ -873,7 +875,7 @@ acmeeh_admin/
   client.py              # AcmeehAdminClient — main entry point
   _http.py               # HttpSession — requests wrapper, auth, error parsing
   _pagination.py         # PaginatedIterator — Link header pagination
-  exceptions.py          # AcmeehAdminError, AcmeehAuthenticationError, AcmeehConnectionError
+  exceptions.py          # Exceptions and warnings of the public API
   resources/
     _base.py             # BaseResource — shared base for all resource classes
     auth.py              # AuthResource — login/logout
