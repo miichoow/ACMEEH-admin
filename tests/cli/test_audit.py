@@ -13,13 +13,13 @@ ENTRY = {
 
 class TestListAudit:
     def test_list(self, invoke, mock_client):
-        mock_client.audit.list.return_value = [ENTRY]
+        mock_client.audit.list_page.return_value = ([ENTRY], None)
         result = invoke("audit", "list")
         assert result.exit_code == 0
         assert "create_user" in result.output
 
     def test_list_with_filters(self, invoke, mock_client):
-        mock_client.audit.list.return_value = [ENTRY]
+        mock_client.audit.list_page.return_value = ([ENTRY], None)
         result = invoke(
             "audit",
             "list",
@@ -37,7 +37,7 @@ class TestListAudit:
             "abc",
         )
         assert result.exit_code == 0
-        mock_client.audit.list.assert_called_once_with(
+        mock_client.audit.list_page.assert_called_once_with(
             limit=10,
             cursor="abc",
             action="create_user",
@@ -47,7 +47,7 @@ class TestListAudit:
         )
 
     def test_json_output(self, invoke, mock_client):
-        mock_client.audit.list.return_value = [ENTRY]
+        mock_client.audit.list_page.return_value = ([ENTRY], None)
         result = invoke("--format", "json", "audit", "list")
         assert result.exit_code == 0
         assert '"action"' in result.output
@@ -87,3 +87,40 @@ class TestExport:
             since="2025-01-01",
             until="2025-12-31",
         )
+
+
+class TestNextCursor:
+    def test_next_cursor_is_reported_on_stderr(self, invoke, mock_client):
+        mock_client.audit.list_page.return_value = ([ENTRY], "CUR123")
+        result = invoke("audit", "list", "--limit", "1")
+        assert result.exit_code == 0
+        assert "--cursor CUR123" in result.output
+
+    def test_json_stdout_stays_valid_json(self, runner, mock_client):
+        import json
+        from unittest.mock import patch
+
+        from acmeeh_admin.cli.main import cli
+
+        mock_client.audit.list_page.return_value = ([ENTRY], "CUR123")
+        with patch(
+            "acmeeh_admin.cli._helpers.AcmeehAdminClient", return_value=mock_client
+        ):
+            result = runner.invoke(
+                cli,
+                ["--server", "https://t", "--token", "x", "--format", "json"]
+                + ["audit", "list"],
+            )
+        assert json.loads(result.stdout) == [ENTRY]
+        assert "CUR123" in result.stderr
+
+    def test_no_hint_on_last_page(self, invoke, mock_client):
+        mock_client.audit.list_page.return_value = ([ENTRY], None)
+        result = invoke("audit", "list")
+        assert "--cursor" not in result.output
+
+    def test_all_does_not_use_cursor(self, invoke, mock_client):
+        mock_client.audit.list_all.return_value = [ENTRY]
+        result = invoke("audit", "list", "--all")
+        assert result.exit_code == 0
+        mock_client.audit.list_page.assert_not_called()

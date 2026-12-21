@@ -6,24 +6,23 @@ import builtins
 import json as _json
 from typing import Any
 
-from acmeeh_admin._pagination import PaginatedIterator
+from acmeeh_admin._pagination import PaginatedIterator, parse_link_next_cursor
 from acmeeh_admin.resources._base import BaseResource
 
 
 class AuditResource(BaseResource):
     """Audit log viewing and export."""
 
-    def list(
-        self,
+    @staticmethod
+    def _list_params(
         *,
-        limit: int | None = None,
-        cursor: str | None = None,
-        action: str | None = None,
-        user_id: str | None = None,
-        since: str | None = None,
-        until: str | None = None,
-    ) -> builtins.list[dict[str, Any]]:
-        """Fetch a single page of audit log entries."""
+        limit: int | None,
+        cursor: str | None,
+        action: str | None,
+        user_id: str | None,
+        since: str | None,
+        until: str | None,
+    ) -> dict[str, Any]:
         params: dict[str, Any] = {}
         if limit is not None:
             params["limit"] = limit
@@ -37,7 +36,56 @@ class AuditResource(BaseResource):
             params["since"] = since
         if until is not None:
             params["until"] = until
-        return self._http.get("/audit-log", params=params).json()
+        return params
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        action: str | None = None,
+        user_id: str | None = None,
+        since: str | None = None,
+        until: str | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """Fetch a single page of audit log entries.
+
+        Use :meth:`list_page` to also get the cursor of the next page.
+        """
+        return self.list_page(
+            limit=limit,
+            cursor=cursor,
+            action=action,
+            user_id=user_id,
+            since=since,
+            until=until,
+        )[0]
+
+    def list_page(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        action: str | None = None,
+        user_id: str | None = None,
+        since: str | None = None,
+        until: str | None = None,
+    ) -> tuple[builtins.list[dict[str, Any]], str | None]:
+        """Fetch a single page and the cursor of the next one.
+
+        Returns ``(entries, next_cursor)``; ``next_cursor`` is ``None`` on the
+        last page, and can be passed as ``cursor`` to fetch the following page.
+        """
+        params = self._list_params(
+            limit=limit,
+            cursor=cursor,
+            action=action,
+            user_id=user_id,
+            since=since,
+            until=until,
+        )
+        resp = self._http.get("/audit-log", params=params)
+        return resp.json(), parse_link_next_cursor(resp.headers.get("Link"))
 
     def list_all(
         self,

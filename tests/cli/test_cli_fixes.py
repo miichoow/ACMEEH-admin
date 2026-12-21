@@ -140,9 +140,9 @@ class TestFetchAll:
         assert invoke("audit", "list", "--all", "--cursor", "c").exit_code == 2
 
     def test_audit_single_page_unchanged(self, invoke, mock_client):
-        mock_client.audit.list.return_value = []
+        mock_client.audit.list_page.return_value = ([], None)
         assert invoke("audit", "list", "--limit", "3").exit_code == 0
-        mock_client.audit.list.assert_called_once_with(
+        mock_client.audit.list_page.assert_called_once_with(
             limit=3, cursor=None, action=None, user_id=None, since=None, until=None
         )
 

@@ -45,13 +45,22 @@ def list_audit(
             limit=limit,
             **{k: v for k, v in filters.items() if v is not None},
         )
+        next_cursor = None
     else:
-        data = client.audit.list(limit=limit, cursor=cursor, **filters)
+        data, next_cursor = client.audit.list_page(
+            limit=limit, cursor=cursor, **filters
+        )
     output(
         data,
         get_format(ctx),
         columns=["id", "action", "user_id", "created_at", "details"],
     )
+    if next_cursor:
+        # stderr keeps stdout a clean table / JSON document.
+        click.echo(
+            f"More entries available: pass --cursor {next_cursor} for the next page.",
+            err=True,
+        )
 
 
 @audit.command()

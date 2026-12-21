@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from acmeeh_admin._http import HttpSession
 
@@ -36,6 +36,15 @@ def parse_link_next_query(header: str | None) -> str | None:
     if url is None:
         return None
     return urlsplit(url).query or None
+
+
+def parse_link_next_cursor(header: str | None) -> str | None:
+    """Return the ``cursor`` value of the ``rel="next"`` URL of a Link header, if any."""
+    query = parse_link_next_query(header)
+    if query is None:
+        return None
+    values = parse_qs(query).get("cursor")
+    return values[0] if values else None
 
 
 class PaginatedIterator:
