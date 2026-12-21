@@ -10,11 +10,16 @@ from acmeeh_admin.cli._helpers import handle_errors, pass_client
 from acmeeh_admin.cli.config import (
     get_api_prefix,
     get_server_url,
+    get_verify_ssl,
     load_config,
     save_config,
 )
 from acmeeh_admin.client import AcmeehAdminClient
-from acmeeh_admin.exceptions import AcmeehAdminError, AcmeehConnectionError
+from acmeeh_admin.exceptions import (
+    AcmeehAdminError,
+    AcmeehAuthenticationError,
+    AcmeehConnectionError,
+)
 
 
 @click.command()
@@ -29,9 +34,11 @@ def login(ctx):
     password = click.prompt("Password", hide_input=True)
 
     api_prefix = get_api_prefix(ctx.obj.get("api_prefix"))
+    # --no-verify-ssl wins; otherwise honour ACMEEH_ADMIN_VERIFY_SSL / the saved config.
+    verify_ssl = get_verify_ssl(False if ctx.obj.get("verify_ssl") is False else None)
     client = AcmeehAdminClient(
         server_url,
-        verify_ssl=ctx.obj.get("verify_ssl", True),
+        verify_ssl=verify_ssl,
         api_prefix=api_prefix,
     )
 
@@ -48,7 +55,7 @@ def login(ctx):
     cfg["server_url"] = server_url
     cfg["token"] = result["token"]
     cfg["api_prefix"] = api_prefix
-    cfg["verify_ssl"] = ctx.obj.get("verify_ssl", True)
+    cfg["verify_ssl"] = verify_ssl
     save_config(cfg)
 
     click.echo(f"Logged in as {result.get('user', {}).get('username', username)}")
@@ -59,8 +66,16 @@ def login(ctx):
 @pass_client
 def logout(client: AcmeehAdminClient):
     """Revoke the current token and clear saved credentials."""
-    client.logout()
+    try:
+        client.logout()
+        message = "Logged out."
+    except AcmeehAuthenticationError as exc:
+        if exc.status_code != 401:
+            raise
+        # The server no longer accepts the token (expired, revoked, or invalidated
+        # by a password change): nothing to revoke, but still drop the local copy.
+        message = f"Token was already invalid on the server ({exc.detail}); cleared local token."
     cfg = load_config()
     cfg.pop("token", None)
     save_config(cfg)
-    click.echo("Logged out.")
+    click.echo(message)
