@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 from pathlib import Path
 
 CONFIG_PATH = Path.home() / ".acmeeh-admin.json"
@@ -17,10 +19,13 @@ def load_config() -> dict:
 
 def save_config(data: dict) -> None:
     """Save the CLI config file."""
-    CONFIG_PATH.write_text(
-        json.dumps(data, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    # The file holds a bearer token: create it readable by the owner only,
+    # and tighten a pre-existing file that was created with looser permissions.
+    fd = os.open(CONFIG_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(json.dumps(data, indent=2) + "\n")
+    with contextlib.suppress(OSError):  # no-op / unsupported on some platforms
+        os.chmod(CONFIG_PATH, 0o600)
 
 
 def get_server_url(cli_value: str | None) -> str | None:
