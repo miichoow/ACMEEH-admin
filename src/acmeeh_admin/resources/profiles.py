@@ -71,7 +71,7 @@ class ProfilesResource(BaseResource):
         account_id: str,
     ) -> None:
         """Assign a CSR profile to an ACME account."""
-        self._http.put(
+        self._http.link(
             f"/csr-profiles/{quote_segment(profile_id)}/accounts/{quote_segment(account_id)}",
         )
 

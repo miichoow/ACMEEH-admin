@@ -36,7 +36,7 @@ class EabResource(BaseResource):
 
     def add_identifier(self, eab_id: str, identifier_id: str) -> None:
         """Link an allowed identifier to an EAB credential."""
-        self._http.put(
+        self._http.link(
             f"/eab/{quote_segment(eab_id)}/allowed-identifiers/{quote_segment(identifier_id)}"
         )
 
@@ -56,7 +56,7 @@ class EabResource(BaseResource):
 
     def assign_csr_profile(self, eab_id: str, profile_id: str) -> None:
         """Assign a CSR profile to an EAB credential."""
-        self._http.put(
+        self._http.link(
             f"/eab/{quote_segment(eab_id)}/csr-profile/{quote_segment(profile_id)}"
         )
 

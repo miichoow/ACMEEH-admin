@@ -44,7 +44,7 @@ class IdentifiersResource(BaseResource):
         account_id: str,
     ) -> None:
         """Associate an allowed identifier with an ACME account."""
-        self._http.put(
+        self._http.link(
             f"/allowed-identifiers/{quote_segment(identifier_id)}/accounts/{quote_segment(account_id)}",
         )
 

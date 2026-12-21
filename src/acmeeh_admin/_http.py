@@ -145,6 +145,7 @@ class HttpSession:
         json: Any = None,
         params: dict[str, Any] | None = None,
         stream: bool = False,
+        expect_body: bool = True,
     ) -> requests.Response:
         """Send a request to an absolute *url*, mapping transport errors and HTTP errors."""
         try:
@@ -170,17 +171,20 @@ class HttpSession:
 
         self._raise_for_error(resp)
         if not stream:
-            self._require_json_body(resp)
+            self._require_json_body(resp, expect_body)
         return resp
 
     @staticmethod
-    def _require_json_body(resp: requests.Response) -> None:
-        """Refuse a successful response whose non-empty body is not JSON.
+    def _require_json_body(resp: requests.Response, expect_body: bool) -> None:
+        """Refuse a successful response whose body is not JSON.
+
+        Only a ``204 No Content`` response, or the answer to a request that
+        returns no data (``expect_body=False``), may be empty.
 
         A proxy or captive portal can answer 200 with an HTML page; callers
         would otherwise fail with a raw ``JSONDecodeError``.
         """
-        if not resp.content:
+        if not resp.content and (resp.status_code == 204 or not expect_body):
             return
         try:
             resp.json()
@@ -198,8 +202,15 @@ class HttpSession:
         *,
         json: Any = None,
         params: dict[str, Any] | None = None,
+        expect_body: bool = True,
     ) -> requests.Response:
-        return self._send(method, self._url(path), json=json, params=params)
+        return self._send(
+            method,
+            self._url(path),
+            json=json,
+            params=params,
+            expect_body=expect_body,
+        )
 
     def get_url(
         self,
@@ -233,7 +244,11 @@ class HttpSession:
         return self.request("PATCH", path, json=json)
 
     def delete(self, path: str) -> requests.Response:
-        return self.request("DELETE", path)
+        return self.request("DELETE", path, expect_body=False)
+
+    def link(self, path: str) -> requests.Response:
+        """PUT that creates an association: the answer carries no data."""
+        return self.request("PUT", path, expect_body=False)
 
     def get_stream(
         self,
