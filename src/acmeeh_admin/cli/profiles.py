@@ -65,7 +65,11 @@ def get(ctx, client: AcmeehAdminClient, profile_id: str):
 @click.argument("profile_id")
 @click.argument("name")
 @click.argument("profile_data_json", callback=json_object)
-@click.option("--description", default="", help="Profile description")
+@click.option(
+    "--description",
+    default=None,
+    help="Profile description (default: keep the current one)",
+)
 @handle_errors
 @pass_client
 @click.pass_context
@@ -75,9 +79,13 @@ def update(
     profile_id: str,
     name: str,
     profile_data_json: dict[str, Any],
-    description: str,
+    description: str | None,
 ):
-    """Update a CSR profile (full replacement)."""
+    """Update a CSR profile (full replacement of name and data)."""
+    if description is None:
+        # The API replaces the whole profile: resend the current description
+        # instead of silently clearing it.
+        description = client.profiles.get(profile_id).get("description") or ""
     data = client.profiles.update(profile_id, name, profile_data_json, description)
     output(data, get_format(ctx))
 
