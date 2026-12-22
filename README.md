@@ -1030,7 +1030,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | DELETE | `/eab/{id}/csr-profile/{profile_id}`                | `client.eab.unassign_csr_profile()`   | `eab unassign-profile` *   |
 | GET    | `/eab/{id}/csr-profile`                             | `client.eab.get_csr_profile()`        | `eab get-profile`          |
 
-> \* The `eab unassign-profile` CLI command only takes `<EAB_ID>`. It automatically looks up the currently assigned profile and resolves the `profile_id` before calling the DELETE endpoint. If no profile is assigned, it prints a message and exits without making a request.
+> \* The `eab unassign-profile` CLI command only takes `<EAB>`. It automatically looks up the currently assigned profile and resolves the `profile_id` before calling the DELETE endpoint. If no profile is assigned, it prints a message and exits without making a request.
 
 ### Allowed Identifiers
 
