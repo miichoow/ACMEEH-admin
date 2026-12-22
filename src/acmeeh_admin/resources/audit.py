@@ -6,16 +6,20 @@ import builtins
 import json as _json
 import warnings
 from typing import Any
+from urllib.parse import parse_qsl
 
 import requests
 
-from acmeeh_admin._pagination import PaginatedIterator, parse_link_next_cursor
+from acmeeh_admin._pagination import parse_link_next_cursor, parse_link_next_query
 from acmeeh_admin.exceptions import (
     AcmeehAdminError,
     AcmeehConnectionError,
     AcmeehExportTruncatedWarning,
 )
 from acmeeh_admin.resources._base import BaseResource
+
+# Matches every entry.  A next link that loses it comes from ACMEEH before 2.3.
+_ALWAYS = "1970-01-01T00:00:00+00:00"
 
 
 class AuditResource(BaseResource):
@@ -101,17 +105,36 @@ class AuditResource(BaseResource):
         limit: int | None = None,
         **filters: str,
     ) -> builtins.list[dict[str, Any]]:
-        """Fetch all audit log pages and return a flat list."""
-        params: dict[str, Any] = {}
+        """Fetch all audit log pages and return a flat list.
+
+        ACMEEH before 2.3 applies its cursor to the newest entries only and
+        drops the filters from its links.  There, each page is asked for by
+        date instead: *until* the oldest entry already read.
+        """
+        params: dict[str, Any] = {"since": _ALWAYS}
+        params.update({k: v for k, v in filters.items() if v is not None})
         if limit is not None:
             params["limit"] = limit
-        params.update(filters)
-        paginator = PaginatedIterator(
-            self._http,
-            "/audit-log",
-            params=params,
-        )
-        return paginator.collect()
+        entries: dict[str, dict[str, Any]] = {}
+        while True:
+            resp = self._http.get("/audit-log", params=params)
+            page = resp.json()
+            known = len(entries)
+            entries.update((e["id"], e) for e in page or [])
+            query = parse_link_next_query(resp.headers.get("Link"))
+            if not page or query is None:
+                break
+            following = dict(parse_qsl(query))
+            if "since" in following:
+                if len(entries) == known:
+                    break  # the server repeats itself
+                params = following
+                continue
+            params["until"] = page[-1]["created_at"]
+            if len(entries) == known:
+                # The whole page has the same date: only a larger one goes on.
+                params["limit"] = 2 * len(page)
+        return list(entries.values())
 
     def export(
         self,

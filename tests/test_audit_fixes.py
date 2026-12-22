@@ -142,11 +142,13 @@ class TestListAll:
             responses.GET,
             f"{API}/audit-log",
             json=[{"id": "1"}],
-            headers=_next(f"{API}/audit-log?cursor=abc&limit=1&action=login"),
+            headers=_next(
+                f"{API}/audit-log?cursor=abc&limit=1&action=login&since=1970-01-01T00:00:00%2B00:00"
+            ),
         )
         mocked_responses.add(
             responses.GET,
-            f"{API}/audit-log?cursor=abc&limit=1&action=login",
+            f"{API}/audit-log?cursor=abc&limit=1&action=login&since=1970-01-01T00:00:00%2B00:00",
             json=[{"id": "2"}],
         )
         result = client.audit.list_all(limit=1, action="login")

@@ -9,6 +9,8 @@ from acmeeh_admin._http import HttpSession
 from acmeeh_admin._pagination import PaginatedIterator, parse_link_next_query
 
 BASE = "https://acme.test"
+# Sent with every full reading of the audit log, and kept in the links.
+SINCE = "since=1970-01-01T00%3A00%3A00%2B00%3A00"
 
 
 def _http():
@@ -129,15 +131,15 @@ class TestListAllThroughAProxy:
         client = AcmeehAdminClient(BASE, token="tok")
         mocked_responses.add(
             responses.GET,
-            f"{BASE}/api/audit-log?limit=1",
+            f"{BASE}/api/audit-log?limit=1&{SINCE}",
             json=[{"id": "a"}],
             headers={
-                "Link": '<http://acmeeh:8443/api/audit-log?cursor=c1&limit=1>;rel="next"'
+                "Link": f'<http://acmeeh:8443/api/audit-log?cursor=c1&limit=1&{SINCE}>;rel="next"'
             },
         )
         mocked_responses.add(
             responses.GET,
-            f"{BASE}/api/audit-log?cursor=c1&limit=1",
+            f"{BASE}/api/audit-log?cursor=c1&limit=1&{SINCE}",
             json=[{"id": "b"}],
         )
         assert [e["id"] for e in client.audit.list_all(limit=1)] == ["a", "b"]
