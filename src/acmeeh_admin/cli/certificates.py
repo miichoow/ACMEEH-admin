@@ -30,7 +30,11 @@ def certificates():
     default=None,
     help="Filter by status",
 )
-@click.option("--account-id", default=None, help="Filter by account ID")
+@click.option(
+    "--account-id",
+    default=None,
+    help="Filter by account ID, thumbprint or EAB kid",
+)
 @click.option("--serial", default=None, help="Filter by serial number")
 @click.option("--fingerprint", default=None, help="Filter by SHA-256 fingerprint (hex)")
 @click.option("--expiring-before", default=None, help="Filter by expiry date")
@@ -56,6 +60,8 @@ def search(
     fetch_all: bool,
 ):
     """Search certificates with filters."""
+    if account_id is not None:
+        account_id = client.resolve.account(account_id)
     filters: dict[str, Any] = {
         "domain": domain,
         "status": status,
@@ -128,6 +134,10 @@ def bulk_revoke(
             "FILTER_JSON must be a non-empty JSON object, e.g. "
             '\'{"domain": "example.com"}\''
         )
+
+    account = filter_json.get("account_id")
+    if isinstance(account, str):
+        filter_json = {**filter_json, "account_id": client.resolve.account(account)}
 
     preview = client.certificates.bulk_revoke(filter_json, reason=reason, dry_run=True)
     if dry_run:

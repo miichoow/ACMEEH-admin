@@ -21,7 +21,7 @@ def audit():
 @click.option("--limit", type=int, default=None, help="Page size")
 @click.option("--cursor", default=None, help="Pagination cursor")
 @click.option("--action", default=None, help="Filter by action")
-@click.option("--user-id", default=None, help="Filter by user ID")
+@click.option("--user-id", default=None, help="Filter by username or user ID")
 @click.option("--since", default=None, help="Filter: entries after this timestamp")
 @click.option("--until", default=None, help="Filter: entries before this timestamp")
 @click.option("--all", "fetch_all", is_flag=True, help="Fetch every page")
@@ -40,6 +40,8 @@ def list_audit(
     fetch_all: bool,
 ):
     """List audit log entries (single page, or every page with --all)."""
+    if user_id is not None:
+        user_id = client.resolve.user(user_id)
     filters = {"action": action, "user_id": user_id, "since": since, "until": until}
     if fetch_all:
         if cursor is not None:
@@ -75,7 +77,7 @@ def list_audit(
 
 @audit.command()
 @click.option("--action", default=None, help="Filter by action")
-@click.option("--user-id", default=None, help="Filter by user ID")
+@click.option("--user-id", default=None, help="Filter by username or user ID")
 @click.option("--since", default=None, help="Filter: entries after this timestamp")
 @click.option("--until", default=None, help="Filter: entries before this timestamp")
 @click.option("--output-file", "-o", default=None, help="Write NDJSON to file")
@@ -91,6 +93,9 @@ def export(
 ):
     """Export audit log as NDJSON (one JSON entry per line, whatever --format is)."""
     import json
+
+    if user_id is not None:
+        user_id = client.resolve.user(user_id)
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
