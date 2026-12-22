@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from uuid import UUID
+
 import pytest
 import responses
 from responses import matchers
@@ -188,3 +190,9 @@ def test_a_name_wins_over_a_uuid_without_hyphens(client, mocked_responses):
         responses.GET, f"{ADMIN_PREFIX}/eab", json=[{"id": ID2, "kid": kid}]
     )
     assert client.resolve.eab(kid) == ID2
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_uuid_object_is_accepted(client, mocked_responses, kind):
+    assert getattr(client.resolve, kind)(UUID(ID1)) == ID1
+    assert len(mocked_responses.calls) == 0

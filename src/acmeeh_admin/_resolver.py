@@ -89,8 +89,9 @@ class Resolver:
     def __init__(self, client: AcmeehAdminClient) -> None:
         self._client = client
 
-    def eab(self, value: str) -> str:
+    def eab(self, value: str | UUID) -> str:
         """Return the ID of an EAB credential from its kid."""
+        value = str(value)
         if _is_uuid(value):
             return value
         rows = self._client.eab.list()
@@ -98,8 +99,9 @@ class Resolver:
             "EAB credential", value, (r["id"] for r in rows if r["kid"] == value)
         )
 
-    def profile(self, value: str) -> str:
+    def profile(self, value: str | UUID) -> str:
         """Return the ID of a CSR profile from its name."""
+        value = str(value)
         if _is_uuid(value):
             return value
         rows = self._client.profiles.list()
@@ -107,8 +109,9 @@ class Resolver:
             "CSR profile", value, (r["id"] for r in rows if r["name"] == value)
         )
 
-    def user(self, value: str) -> str:
+    def user(self, value: str | UUID) -> str:
         """Return the ID of an admin user from the username."""
+        value = str(value)
         if _is_uuid(value):
             return value
         rows = self._client.users.list()
@@ -116,11 +119,12 @@ class Resolver:
             "admin user", value, (r["id"] for r in rows if r["username"] == value)
         )
 
-    def identifier(self, value: str) -> str:
+    def identifier(self, value: str | UUID) -> str:
         """Return the ID of an allowed identifier from its domain or IP address.
 
         ``dns:`` or ``ip:`` may precede the value to state its type.
         """
+        value = str(value)
         if _is_uuid(value):
             return value
         wanted = _parse_identifier(value)
@@ -135,12 +139,13 @@ class Resolver:
             ),
         )
 
-    def account(self, value: str) -> str:
+    def account(self, value: str | UUID) -> str:
         """Return the ID of an ACME account from its JWK thumbprint or EAB kid.
 
         A kid is accepted only when one account, whatever its status, was
         created with it.  A thumbprint requires reading every account.
         """
+        value = str(value)
         if _is_uuid(value):
             return value
         # Compared again here: a server that ignored the filter would return
