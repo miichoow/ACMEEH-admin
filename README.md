@@ -99,7 +99,7 @@ from acmeeh_admin import (
     AcmeehInvalidArgumentError, # Argument that cannot be sent (a ValueError)
     AcmeehLookupError,          # Name that matches no object, or several
     AcmeehExportTruncatedWarning,  # Warning: the server cut an audit export
-    __version__,                # Package version string (e.g. "1.1.0")
+    __version__,                # Package version string (e.g. "1.2.0")
 )
 ```
 
@@ -317,7 +317,7 @@ List endpoints that support pagination return data via a `PaginatedIterator` int
 
 The pagination follows the `Link: <url>;rel="next"` header convention. Only the query string of the link is used: every request is sent to the configured `base_url`, so pagination keeps working behind a reverse proxy that makes the server advertise an internal host name, and the bearer token is never sent to the host named in a link. `PaginatedIterator` implements the Python iterator protocol — each call to `__next__()` fetches the next page and returns its items as a list. The `collect()` method fetches all pages and returns a flat list.
 
-> **Note:** `list_all()` is available on `client.audit`, `client.accounts` and `client.notifications`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. In the CLI, `--all` does the same for `audit list`, `accounts list`, `notifications list` and `certificates search`.
+> **Note:** `list_all()` is available on `client.audit`, `client.accounts` and `client.notifications`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. ACMEEH before 2.3 sends wrong links: these methods and `--all` work around it, but a cursor passed by hand (`audit list --cursor`, `list_page()`) skips entries there. In the CLI, `--all` does the same for `audit list`, `accounts list`, `notifications list` and `certificates search`.
 
 ### Thread Safety
 
