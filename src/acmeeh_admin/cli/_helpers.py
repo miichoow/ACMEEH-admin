@@ -131,6 +131,9 @@ description_option = click.option(
 )
 
 
+yes_option = click.option("--yes", is_flag=True, help="Do not ask for confirmation")
+
+
 def given(**kwargs: Any) -> dict[str, Any]:
     """Return the options that the user gave (those that are not ``None``)."""
     return {name: value for name, value in kwargs.items() if value is not None}

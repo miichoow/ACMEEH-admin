@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import click
 
-from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli._helpers import (
+    get_format,
+    handle_errors,
+    pass_client,
+    yes_option,
+)
 from acmeeh_admin.cli.config import load_config, save_config
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
@@ -79,12 +84,14 @@ def update(
 
 @users.command()
 @click.argument("user_id", metavar="USER")
-@click.confirmation_option(prompt="Are you sure you want to delete this user?")
+@yes_option
 @handle_errors
 @pass_client
-def delete(client: AcmeehAdminClient, user_id: str):
+def delete(client: AcmeehAdminClient, user_id: str, yes: bool):
     """Delete an admin user."""
     user_id = client.resolve.user(user_id)
+    if not yes:
+        click.confirm("Are you sure you want to delete this user?", abort=True)
     client.users.delete(user_id)
     click.echo("User deleted.")
 

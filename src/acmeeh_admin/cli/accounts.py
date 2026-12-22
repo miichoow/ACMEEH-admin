@@ -11,6 +11,7 @@ from acmeeh_admin.cli._helpers import (
     given,
     handle_errors,
     pass_client,
+    yes_option,
 )
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
@@ -105,9 +106,7 @@ def get(ctx, client: AcmeehAdminClient, account_id: str):
 @click.argument("account_id", metavar="ACCOUNT")
 @click.option("--reason", default=None, help="Reason sent to the server's security log")
 @description_option
-@click.confirmation_option(
-    prompt="Revoke this account? This cannot be undone; its certificates stay valid."
-)
+@yes_option
 @handle_errors
 @pass_client
 @click.pass_context
@@ -117,9 +116,15 @@ def revoke(
     account_id: str,
     reason: str | None,
     description: str | None,
+    yes: bool,
 ):
     """Revoke an ACME account."""
     account_id = client.resolve.account(account_id)
+    if not yes:
+        click.confirm(
+            "Revoke this account? This cannot be undone; its certificates stay valid.",
+            abort=True,
+        )
     data = client.accounts.revoke(
         account_id, **given(reason=reason, description=description)
     )

@@ -11,6 +11,7 @@ from acmeeh_admin.cli._helpers import (
     given,
     handle_errors,
     pass_client,
+    yes_option,
 )
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
@@ -70,13 +71,17 @@ def get(ctx, client: AcmeehAdminClient, identifier_id: str):
 
 @identifiers.command()
 @click.argument("identifier_id", metavar="IDENTIFIER")
-@click.confirmation_option(prompt="Are you sure?")
+@yes_option
 @description_option
 @handle_errors
 @pass_client
-def delete(client: AcmeehAdminClient, identifier_id: str, description: str | None):
+def delete(
+    client: AcmeehAdminClient, identifier_id: str, description: str | None, yes: bool
+):
     """Delete an allowed identifier."""
     identifier_id = client.resolve.identifier(identifier_id)
+    if not yes:
+        click.confirm("Are you sure?", abort=True)
     client.identifiers.delete(identifier_id, **given(description=description))
     click.echo("Identifier deleted.")
 

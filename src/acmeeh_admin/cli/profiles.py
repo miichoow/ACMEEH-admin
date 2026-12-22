@@ -12,6 +12,7 @@ from acmeeh_admin.cli._helpers import (
     handle_errors,
     json_object,
     pass_client,
+    yes_option,
 )
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
@@ -95,12 +96,14 @@ def update(
 
 @profiles.command()
 @click.argument("profile_id", metavar="PROFILE")
-@click.confirmation_option(prompt="Are you sure?")
+@yes_option
 @handle_errors
 @pass_client
-def delete(client: AcmeehAdminClient, profile_id: str):
+def delete(client: AcmeehAdminClient, profile_id: str, yes: bool):
     """Delete a CSR profile."""
     profile_id = client.resolve.profile(profile_id)
+    if not yes:
+        click.confirm("Are you sure?", abort=True)
     client.profiles.delete(profile_id)
     click.echo("Profile deleted.")
 
