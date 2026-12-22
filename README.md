@@ -157,13 +157,14 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `me() -> dict`                                    | Get the current (authenticated) user's profile.                        |
 | `reset_password() -> dict`                        | Reset the current user's password. Response includes the new password. |
 
-#### `client.accounts` — ACME Account Inspection (read-only)
+#### `client.accounts` — ACME Accounts
 
 | Method                                                                                                                              | Description                                                                                                            |
 |-------------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
 | `list(*, status, eab_only, eab_kid, contact, created_before, created_after, limit, offset) -> list[dict]`                           | List ACME accounts with optional filters. `status` is one of `valid`, `deactivated`, `revoked`. Dates are ISO 8601.    |
 | `list_all(*, status, eab_only, eab_kid, contact, created_before, created_after, limit) -> list[dict]` | Fetch every page of accounts (`limit` sets the page size). |
 | `get(account_id) -> dict`                                                                                                           | Get a single ACME account by ID, including contacts, EAB kid, and assigned CSR profile (if any).                       |
+| `revoke(account_id, *, reason=None, description=None) -> dict` | Revoke an account. Its certificates stay valid. |
 
 > Auditor-role tokens receive a redacted view (no full JWK, only the thumbprint).
 
@@ -181,11 +182,13 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method                                                  | Description                                                         |
 |---------------------------------------------------------|---------------------------------------------------------------------|
 | `list() -> list[dict]`                                  | List all EAB credentials.                                           |
-| `create(kid, label="") -> dict`                         | Create an EAB credential. Response includes the generated HMAC key. |
+| `create(kid, label="", *, max_accounts=None, description=None) -> dict` | Create an EAB credential. Response includes the generated HMAC key. `max_accounts` is a number or `"unlimited"`. |
 | `get(cred_id) -> dict`                                  | Get a specific EAB credential by ID.                                |
-| `revoke(cred_id) -> dict`                               | Revoke an EAB credential.                                           |
-| `add_identifier(eab_id, identifier_id) -> None`         | Link an allowed identifier to a credential.                         |
-| `remove_identifier(eab_id, identifier_id) -> None`      | Unlink an allowed identifier from a credential.                     |
+| `revoke(cred_id, *, description=None) -> dict` | Revoke an EAB credential and every account created with it. |
+| `rotate_hmac(cred_id, *, description=None) -> dict` | Replace the HMAC key, shown only in this response. The kid and existing accounts do not change. |
+| `set_max_accounts(cred_id, max_accounts, *, description=None) -> dict` | Set the account limit: a number, `"unlimited"`, or `None` for the server default. Never revokes an account. |
+| `add_identifier(eab_id, identifier_id, *, description=None) -> None` | Link an allowed identifier to a credential.                         |
+| `remove_identifier(eab_id, identifier_id, *, description=None) -> None` | Unlink an allowed identifier from a credential.                     |
 | `list_identifiers(eab_id) -> list[dict]`                | List allowed identifiers linked to a credential.                    |
 | `assign_csr_profile(eab_id, profile_id) -> None`        | Assign a CSR profile to a credential.                               |
 | `unassign_csr_profile(eab_id, profile_id) -> None`      | Remove the CSR profile assignment from a credential.                |
@@ -196,11 +199,11 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method                                              | Description                                                              |
 |-----------------------------------------------------|--------------------------------------------------------------------------|
 | `list() -> list[dict]`                              | List all allowed identifiers.                                            |
-| `create(identifier_type, value) -> dict`            | Create a new allowed identifier. `identifier_type` is `"dns"` or `"ip"`. |
+| `create(identifier_type, value, *, description=None) -> dict` | Create a new allowed identifier. `identifier_type` is `"dns"` or `"ip"`. |
 | `get(identifier_id) -> dict`                        | Get an allowed identifier with its associated accounts.                  |
-| `delete(identifier_id) -> None`                     | Delete an allowed identifier.                                            |
-| `add_account(identifier_id, account_id) -> None`    | Associate an identifier with an ACME account.                            |
-| `remove_account(identifier_id, account_id) -> None` | Remove an identifier-account association.                                |
+| `delete(identifier_id, *, description=None) -> None` | Delete an allowed identifier.                                            |
+| `add_account(identifier_id, account_id, *, description=None) -> None` | Associate an identifier with an ACME account.                            |
+| `remove_account(identifier_id, account_id, *, description=None) -> None` | Remove an identifier-account association.                                |
 | `list_for_account(account_id) -> list[dict]`        | List allowed identifiers for a specific ACME account.                    |
 
 #### `client.profiles` — CSR Profile Management
@@ -437,7 +440,7 @@ acmeeh-admin users me                            # Current user's profile
 acmeeh-admin users reset-password                # Reset current user's password (invalidates all your tokens: log in again)
 ```
 
-#### `accounts` — ACME Account Inspection
+#### `accounts` — ACME Accounts
 
 ```bash
 acmeeh-admin accounts list                                  # List ACME accounts
@@ -449,6 +452,7 @@ acmeeh-admin accounts list --created-before 2026-04-01      # Created before dat
 acmeeh-admin accounts list --limit 50 --offset 0            # Paginate results
 acmeeh-admin accounts list --all                           # Every page
 acmeeh-admin accounts get <ACCOUNT_ID>                      # Get a single account
+acmeeh-admin accounts revoke <ACCOUNT_ID> --reason "retired host"  # Revoke (with confirmation, or --yes)
 ```
 
 #### `audit` — Audit Log
@@ -473,7 +477,10 @@ acmeeh-admin audit export --since 2024-01-01 --until 2024-02-01 -o audit.json  #
 acmeeh-admin eab list                                        # List all EAB credentials
 acmeeh-admin eab create <KID>                                # Create EAB credential
 acmeeh-admin eab create <KID> --label "prod-01"              # Create with label
+acmeeh-admin eab create <KID> --max-accounts 3 -d "INC-1234"  # Limit the accounts, record a ticket
 acmeeh-admin eab get <CRED_ID>                               # Get credential details
+acmeeh-admin eab set-policy <CRED_ID> --max-accounts 6       # Change the limit (N, unlimited, default)
+acmeeh-admin eab rotate-hmac <CRED_ID> -d "INC-1240: leaked"  # New HMAC key, same kid and accounts
 acmeeh-admin eab revoke <CRED_ID>                            # Revoke credential
 acmeeh-admin eab add-identifier <EAB_ID> <IDENTIFIER_ID>     # Link an allowed identifier
 acmeeh-admin eab remove-identifier <EAB_ID> <IDENTIFIER_ID>  # Unlink an allowed identifier
@@ -482,6 +489,12 @@ acmeeh-admin eab assign-profile <EAB_ID> <PROFILE_ID>        # Assign a CSR prof
 acmeeh-admin eab unassign-profile <EAB_ID>                   # Remove CSR profile assignment (auto-resolves profile ID)
 acmeeh-admin eab get-profile <EAB_ID>                        # Get assigned CSR profile
 ```
+
+In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to created accounts, revoked ones included.
+
+`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account` and `accounts revoke`.
+
+> These features need an ACMEEH server with migration `013_eab_lifecycle`. An older server silently ignores `--description` and `--max-accounts` on `eab create`.
 
 #### `identifiers` — Allowed Identifier Management
 
@@ -688,9 +701,9 @@ $ acmeeh-admin eab create web-prod-01 --label "Production web server"
 
 # List all credentials
 $ acmeeh-admin eab list
-ID                                    KID          LABEL                   REVOKED  USED   CREATED_AT
-------------------------------------  -----------  ----------------------  -------  -----  --------------------
-c9d8e7f6-5a4b-3c2d-1e0f-a9b8c7d6e5f4  web-prod-01  Production web server  False    False  2026-02-20T10:30:00Z
+ID                                    KID          LABEL                  REVOKED  MAX_ACCOUNTS  ACCOUNTS  CREATED_AT
+------------------------------------  -----------  ---------------------  -------  ------------  --------  --------------------
+c9d8e7f6-5a4b-3c2d-1e0f-a9b8c7d6e5f4  web-prod-01  Production web server  False    1             0/0       2026-02-20T10:30:00Z
 
 # Revoke a compromised credential
 $ acmeeh-admin eab revoke c9d8e7f6-5a4b-3c2d-1e0f-a9b8c7d6e5f4
@@ -881,7 +894,7 @@ acmeeh_admin/
     _base.py             # BaseResource — shared base for all resource classes
     auth.py              # AuthResource — login/logout
     users.py             # UsersResource — admin user CRUD
-    accounts.py          # AccountsResource — ACME account inspection
+    accounts.py          # AccountsResource — ACME accounts
     audit.py             # AuditResource — audit log queries and export
     eab.py               # EabResource — EAB credential management
     identifiers.py       # IdentifiersResource — allowed identifier management
@@ -946,6 +959,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 |--------|-----------------------|---------------------------|------------------|
 | GET    | `/accounts`           | `client.accounts.list()`  | `accounts list`  |
 | GET    | `/accounts/{id}`      | `client.accounts.get()`   | `accounts get`   |
+| POST   | `/accounts/{id}/revoke` | `client.accounts.revoke()` | `accounts revoke` |
 
 ### Audit Log
 
@@ -962,6 +976,8 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/eab`                                              | `client.eab.list()`                   | `eab list`                 |
 | POST   | `/eab`                                              | `client.eab.create()`                 | `eab create`               |
 | GET    | `/eab/{id}`                                         | `client.eab.get()`                    | `eab get`                  |
+| PATCH  | `/eab/{id}`                                         | `client.eab.set_max_accounts()`       | `eab set-policy`           |
+| POST   | `/eab/{id}/rotate-hmac`                             | `client.eab.rotate_hmac()`            | `eab rotate-hmac`          |
 | POST   | `/eab/{id}/revoke`                                  | `client.eab.revoke()`                 | `eab revoke`               |
 | PUT    | `/eab/{id}/allowed-identifiers/{identifier_id}`     | `client.eab.add_identifier()`         | `eab add-identifier`       |
 | DELETE | `/eab/{id}/allowed-identifiers/{identifier_id}`     | `client.eab.remove_identifier()`      | `eab remove-identifier`    |
