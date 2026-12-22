@@ -35,6 +35,7 @@ Python client library and CLI for the **[ACMEEH](https://github.com/miichoow/ACM
   - [Global Options](#global-options)
   - [Configuration](#configuration)
   - [Authentication (CLI)](#authentication-1)
+  - [Names Instead of IDs](#names-instead-of-ids)
   - [Command Reference](#command-reference)
   - [Output Formats](#output-formats)
   - [CLI Output Messages](#cli-output-messages)
@@ -258,6 +259,24 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get_status() -> dict`        | Get current maintenance mode status.                   |
 | `set_status(enabled) -> dict` | Enable (`True`) or disable (`False`) maintenance mode. |
 
+#### `client.resolve` — Names to IDs
+
+The resource methods take the server's UUIDs. `client.resolve` finds them from unique names, by exact match:
+
+| Method                     | Accepts                                                     |
+|----------------------------|-------------------------------------------------------------|
+| `eab(value) -> str`        | kid                                                         |
+| `identifier(value) -> str` | Domain or IP address, optionally after `dns:` or `ip:`      |
+| `profile(value) -> str`    | CSR profile name                                            |
+| `user(value) -> str`       | Username                                                    |
+| `account(value) -> str`    | JWK thumbprint, or the kid of an EAB used by one account only |
+
+```python
+client.eab.revoke(client.resolve.eab("web-prod-01"))
+```
+
+A UUID is returned unchanged, without a request. `AcmeehLookupError` (an `AcmeehInvalidArgumentError`) is raised when nothing, or more than one object, matches.
+
 ### Error Handling
 
 All API errors raise typed exceptions (a successful response whose body is not JSON, for example a proxy's sign-in page, raises `AcmeehAdminError` too):
@@ -424,6 +443,28 @@ acmeeh-admin logout
 acmeeh-admin --server https://acme.internal --token <TOKEN> users list
 ```
 
+### Names Instead of IDs
+
+Wherever a command takes one of these, give the UUID or a unique name:
+
+| Placeholder    | Also accepts                                                                      |
+|----------------|-----------------------------------------------------------------------------------|
+| `<EAB>`        | kid                                                                               |
+| `<IDENTIFIER>` | Domain or IP address (`example.com`, `10.0.0.1`), optionally after `dns:` or `ip:` |
+| `<PROFILE>`    | CSR profile name                                                                  |
+| `<USER>`       | Username                                                                          |
+| `<ACCOUNT>`    | JWK thumbprint, or the kid of its EAB                                             |
+
+```bash
+acmeeh-admin eab add-identifier web-prod-01 example.com
+acmeeh-admin eab assign-profile web-prod-01 web-server
+```
+
+- Names match exactly. When nothing or several objects match, the command changes nothing and exits with code 1.
+- One EAB credential can create several accounts: its kid is accepted as `<ACCOUNT>` only when it has created one, whatever its status. Otherwise the error lists the account IDs.
+- A value in UUID form is always taken as an ID, even if a kid has that form.
+- Finding an account by thumbprint reads the whole account list.
+
 ### Command Reference
 
 #### `users` — Admin User Management
@@ -432,12 +473,12 @@ acmeeh-admin --server https://acme.internal --token <TOKEN> users list
 acmeeh-admin users list                          # List all admin users
 acmeeh-admin users create <USERNAME> <EMAIL>     # Create user (default role: auditor)
 acmeeh-admin users create <USERNAME> <EMAIL> --role admin
-acmeeh-admin users get <USER_ID>                 # Get user details
-acmeeh-admin users update <USER_ID> --role admin # Update user role
-acmeeh-admin users update <USER_ID> --enabled    # Enable user
-acmeeh-admin users update <USER_ID> --disabled   # Disable user
-acmeeh-admin users delete <USER_ID>              # Delete user (with confirmation)
-acmeeh-admin users delete <USER_ID> --yes        # Delete without confirmation (scripting)
+acmeeh-admin users get <USER>                 # Get user details
+acmeeh-admin users update <USER> --role admin # Update user role
+acmeeh-admin users update <USER> --enabled    # Enable user
+acmeeh-admin users update <USER> --disabled   # Disable user
+acmeeh-admin users delete <USER>              # Delete user (with confirmation)
+acmeeh-admin users delete <USER> --yes        # Delete without confirmation (scripting)
 acmeeh-admin users me                            # Current user's profile
 acmeeh-admin users reset-password                # Reset current user's password (invalidates all your tokens: log in again)
 ```
@@ -453,8 +494,8 @@ acmeeh-admin accounts list --created-after 2026-01-01       # Created on/after d
 acmeeh-admin accounts list --created-before 2026-04-01      # Created before date
 acmeeh-admin accounts list --limit 50 --offset 0            # Paginate results
 acmeeh-admin accounts list --all                           # Every page
-acmeeh-admin accounts get <ACCOUNT_ID>                      # Get a single account
-acmeeh-admin accounts revoke <ACCOUNT_ID> --reason "retired host"  # Revoke (with confirmation, or --yes)
+acmeeh-admin accounts get <ACCOUNT>                      # Get a single account
+acmeeh-admin accounts revoke <ACCOUNT> --reason "retired host"  # Revoke (with confirmation, or --yes)
 ```
 
 #### `audit` — Audit Log
@@ -462,12 +503,12 @@ acmeeh-admin accounts revoke <ACCOUNT_ID> --reason "retired host"  # Revoke (wit
 ```bash
 acmeeh-admin audit list                                     # List recent audit entries
 acmeeh-admin audit list --action login --since 2024-01-01   # Filter by action and date
-acmeeh-admin audit list --user-id <ID> --limit 50           # Filter by user with page size
+acmeeh-admin audit list --user-id <USER> --limit 50           # Filter by user with page size
 acmeeh-admin audit list --until 2024-06-01 --cursor <TOKEN> # Next page (the cursor is printed on stderr when more entries exist)
 acmeeh-admin audit list --all --limit 200                  # Every page
 acmeeh-admin audit export                                                      # Export as NDJSON on stdout, whatever --format is (the server caps it)
 acmeeh-admin audit export --action bulk_revoke                                 # Export filtered by action
-acmeeh-admin audit export --user-id <ID>                                       # Export filtered by user
+acmeeh-admin audit export --user-id <USER>                                       # Export filtered by user
 acmeeh-admin audit export --since 2024-01-01 --until 2024-02-01               # Export date range
 acmeeh-admin audit export -o audit.json                                        # Write NDJSON to file
 acmeeh-admin audit export --since 2024-01-01 --until 2024-02-01 -o audit.json  # Export date range to file
@@ -480,16 +521,16 @@ acmeeh-admin eab list                                        # List all EAB cred
 acmeeh-admin eab create <KID>                                # Create EAB credential
 acmeeh-admin eab create <KID> --label "prod-01"              # Create with label
 acmeeh-admin eab create <KID> --max-accounts 3 -d "INC-1234"  # Limit the accounts, record a ticket
-acmeeh-admin eab get <CRED_ID>                               # Get credential details
-acmeeh-admin eab set-policy <CRED_ID> --max-accounts 6       # Change the limit (N, unlimited, default)
-acmeeh-admin eab rotate-hmac <CRED_ID> -d "INC-1240: leaked"  # New HMAC key, same kid and accounts
-acmeeh-admin eab revoke <CRED_ID>                            # Revoke credential
-acmeeh-admin eab add-identifier <EAB_ID> <IDENTIFIER_ID>     # Link an allowed identifier
-acmeeh-admin eab remove-identifier <EAB_ID> <IDENTIFIER_ID>  # Unlink an allowed identifier
-acmeeh-admin eab list-identifiers <EAB_ID>                   # List linked identifiers
-acmeeh-admin eab assign-profile <EAB_ID> <PROFILE_ID>        # Assign a CSR profile
-acmeeh-admin eab unassign-profile <EAB_ID>                   # Remove CSR profile assignment (auto-resolves profile ID)
-acmeeh-admin eab get-profile <EAB_ID>                        # Get assigned CSR profile
+acmeeh-admin eab get <EAB>                               # Get credential details
+acmeeh-admin eab set-policy <EAB> --max-accounts 6       # Change the limit (N, unlimited, default)
+acmeeh-admin eab rotate-hmac <EAB> -d "INC-1240: leaked"  # New HMAC key, same kid and accounts
+acmeeh-admin eab revoke <EAB>                            # Revoke credential
+acmeeh-admin eab add-identifier <EAB> <IDENTIFIER>     # Link an allowed identifier
+acmeeh-admin eab remove-identifier <EAB> <IDENTIFIER>  # Unlink an allowed identifier
+acmeeh-admin eab list-identifiers <EAB>                   # List linked identifiers
+acmeeh-admin eab assign-profile <EAB> <PROFILE>        # Assign a CSR profile
+acmeeh-admin eab unassign-profile <EAB>                   # Remove CSR profile assignment (auto-resolves profile ID)
+acmeeh-admin eab get-profile <EAB>                        # Get assigned CSR profile
 ```
 
 In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to created accounts, revoked ones included.
@@ -504,12 +545,12 @@ In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to cr
 acmeeh-admin identifiers list                              # List all allowed identifiers
 acmeeh-admin identifiers create dns "*.example.com"        # Allow a DNS identifier
 acmeeh-admin identifiers create ip 10.0.0.1                # Allow an IP identifier
-acmeeh-admin identifiers get <ID>                          # Get identifier details
-acmeeh-admin identifiers delete <ID>                       # Delete (with confirmation)
-acmeeh-admin identifiers delete <ID> --yes                 # Delete without confirmation (scripting)
-acmeeh-admin identifiers add-account <ID> <ACCOUNT_ID>     # Link to ACME account
-acmeeh-admin identifiers remove-account <ID> <ACCOUNT_ID>  # Unlink from account
-acmeeh-admin identifiers list-for-account <ACCOUNT_ID>     # List identifiers for account
+acmeeh-admin identifiers get <IDENTIFIER>                          # Get identifier details
+acmeeh-admin identifiers delete <IDENTIFIER>                       # Delete (with confirmation)
+acmeeh-admin identifiers delete <IDENTIFIER> --yes                 # Delete without confirmation (scripting)
+acmeeh-admin identifiers add-account <IDENTIFIER> <ACCOUNT>     # Link to ACME account
+acmeeh-admin identifiers remove-account <IDENTIFIER> <ACCOUNT>  # Unlink from account
+acmeeh-admin identifiers list-for-account <ACCOUNT>     # List identifiers for account
 ```
 
 #### `profiles` — CSR Profile Management
@@ -518,15 +559,15 @@ acmeeh-admin identifiers list-for-account <ACCOUNT_ID>     # List identifiers fo
 acmeeh-admin profiles list                                       # List all profiles
 acmeeh-admin profiles create "web-server" '{"authorized_keys":{"RSA":2048}}'   # Create profile
 acmeeh-admin profiles create "web-server" '{"authorized_keys":{"RSA":2048}}' --description "Web servers"
-acmeeh-admin profiles get <PROFILE_ID>                           # Get profile details
-acmeeh-admin profiles update <ID> "new-name" '{"authorized_keys":{"EC.secp256r1":256}}'                     # Full replacement (keeps the current description)
-acmeeh-admin profiles update <ID> "new-name" '{"authorized_keys":{"EC.secp256r1":256}}' --description "EC profile"
-acmeeh-admin profiles delete <PROFILE_ID>                        # Delete (with confirmation)
-acmeeh-admin profiles delete <PROFILE_ID> --yes                  # Delete without confirmation (scripting)
-acmeeh-admin profiles validate <PROFILE_ID> <CSR_BASE64>         # Dry-run CSR validation
-acmeeh-admin profiles assign-account <PROFILE_ID> <ACCOUNT_ID>   # Assign to account
-acmeeh-admin profiles unassign-account <PROFILE_ID> <ACCOUNT_ID> # Unassign from account
-acmeeh-admin profiles get-for-account <ACCOUNT_ID>               # Get account's profile
+acmeeh-admin profiles get <PROFILE>                           # Get profile details
+acmeeh-admin profiles update <PROFILE> "new-name" '{"authorized_keys":{"EC.secp256r1":256}}'                     # Full replacement (keeps the current description)
+acmeeh-admin profiles update <PROFILE> "new-name" '{"authorized_keys":{"EC.secp256r1":256}}' --description "EC profile"
+acmeeh-admin profiles delete <PROFILE>                        # Delete (with confirmation)
+acmeeh-admin profiles delete <PROFILE> --yes                  # Delete without confirmation (scripting)
+acmeeh-admin profiles validate <PROFILE> <CSR_BASE64>         # Dry-run CSR validation
+acmeeh-admin profiles assign-account <PROFILE> <ACCOUNT>   # Assign to account
+acmeeh-admin profiles unassign-account <PROFILE> <ACCOUNT> # Unassign from account
+acmeeh-admin profiles get-for-account <ACCOUNT>               # Get account's profile
 ```
 
 #### `certificates` — Certificate Operations
@@ -536,7 +577,7 @@ acmeeh-admin certificates search                                   # List all ce
 acmeeh-admin certificates search --domain example.com              # Filter by domain
 acmeeh-admin certificates search --status active --limit 10        # Filter by status
 acmeeh-admin certificates search --expiring-before 2024-12-31      # Expiring soon
-acmeeh-admin certificates search --account-id <ACCT_ID>            # Filter by account
+acmeeh-admin certificates search --account-id <ACCOUNT>            # Filter by account
 acmeeh-admin certificates search --serial <SERIAL>                 # Filter by serial
 acmeeh-admin certificates search --limit 20 --offset 40            # Paginate results
 acmeeh-admin certificates search --fingerprint <SHA256_HEX>       # Filter by fingerprint
