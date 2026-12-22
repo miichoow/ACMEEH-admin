@@ -41,7 +41,9 @@ class NotificationsResource(BaseResource):
             params["status"] = status
         if limit is not None:
             params["limit"] = limit
-        return PaginatedIterator(self._http, "/notifications", params=params).collect()
+        return PaginatedIterator(
+            self._http, "/notifications", params=params, by_offset=True
+        ).collect()
 
     def retry(self) -> dict[str, Any]:
         """Retry failed notifications. Returns {"retried": count}."""

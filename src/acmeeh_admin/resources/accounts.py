@@ -91,7 +91,9 @@ class AccountsResource(BaseResource):
             limit=limit,
             offset=None,
         )
-        return PaginatedIterator(self._http, "/accounts", params=params).collect()
+        return PaginatedIterator(
+            self._http, "/accounts", params=params, by_offset=True
+        ).collect()
 
     def get(self, account_id: str) -> dict[str, Any]:
         """Get a single ACME account with contacts, EAB kid, and CSR profile."""

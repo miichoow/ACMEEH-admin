@@ -27,7 +27,9 @@ class CertificatesResource(BaseResource):
         Accepts the same filters as :meth:`search`; ``limit`` sets the page size.
         """
         params = {k: v for k, v in filters.items() if v is not None}
-        return PaginatedIterator(self._http, "/certificates", params=params).collect()
+        return PaginatedIterator(
+            self._http, "/certificates", params=params, by_offset=True
+        ).collect()
 
     def get_by_serial(self, serial: str) -> dict[str, Any]:
         """Get a certificate by serial number."""

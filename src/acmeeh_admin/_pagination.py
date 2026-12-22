@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from typing import Any
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from acmeeh_admin._http import HttpSession
 
@@ -53,6 +53,10 @@ class PaginatedIterator:
     Follows ``Link: <url>;rel="next"`` headers to fetch subsequent pages.  Only
     the query string of the link is used; the request is always sent to the
     configured base URL.  Yields individual items (dicts) from each page's JSON array.
+
+    With *by_offset*, for a listing that pages by ``offset``, a link that
+    carries a cursor is replaced by the next offset: ACMEEH before 2.3 sends
+    such links, which lead back to the first page and lose the filters.
     """
 
     def __init__(
@@ -60,11 +64,15 @@ class PaginatedIterator:
         http: HttpSession,
         path: str,
         params: dict[str, Any] | None = None,
+        *,
+        by_offset: bool = False,
     ) -> None:
         self._http = http
         self._url = http._url(path)
         self._params: dict[str, Any] | None = params
         self._query: str | None = None
+        self._by_offset = by_offset
+        self._offset = int((params or {}).get("offset") or 0)
         self._started = False
         self._done = False
 
@@ -87,12 +95,16 @@ class PaginatedIterator:
             # paging position, so the first request's params are not repeated.
             resp = self._http.get_url(f"{self._url}?{self._query}")
 
+        data = resp.json()
+        self._offset += len(data or [])
         next_query = parse_link_next_query(resp.headers.get("Link"))
+        if self._by_offset and next_query and "cursor" in parse_qs(next_query):
+            given = {k: v for k, v in (self._params or {}).items() if v is not None}
+            next_query = urlencode({**given, "offset": self._offset}, doseq=True)
         # A link that repeats the current query would loop forever.
         self._done = next_query is None or next_query == self._query
         self._query = next_query
 
-        data = resp.json()
         if not data:
             self._done = True
             raise StopIteration
