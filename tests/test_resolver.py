@@ -256,3 +256,24 @@ def test_stored_value_that_cannot_be_normalized_is_skipped(client, mocked_respon
         (ID2, "dns", "dot.example."),
     )
     assert client.resolve.identifier("dot.example") == ID2
+
+
+def test_long_list_of_accounts_is_cut(client, mocked_responses):
+    ids = [f"{n:08d}-1111-4111-8111-111111111111" for n in range(25)]
+    add_accounts(mocked_responses, [account(i, "web") for i in ids], eab_kid="web")
+    with pytest.raises(AcmeehLookupError) as exc:
+        client.resolve.account("web")
+    text = str(exc.value)
+    assert ids[9] in text
+    assert ids[10] not in text
+    assert "15 more" in text
+    assert "accounts list --all --eab-kid" in text
+
+
+def test_ten_accounts_are_all_listed(client, mocked_responses):
+    ids = [f"{n:08d}-1111-4111-8111-111111111111" for n in range(10)]
+    add_accounts(mocked_responses, [account(i, "web") for i in ids], eab_kid="web")
+    with pytest.raises(AcmeehLookupError) as exc:
+        client.resolve.account("web")
+    assert ids[9] in str(exc.value)
+    assert "more" not in str(exc.value)

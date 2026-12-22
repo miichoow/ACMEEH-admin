@@ -25,6 +25,9 @@ _UUID_RE = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECAS
 # RFC 7638 SHA-256 thumbprint: 32 bytes in unpadded base64url.
 _THUMBPRINT_RE = re.compile(r"[A-Za-z0-9_-]{43}")
 
+# Accounts named in an error: one kid can have thousands.
+_MAX_LISTED = 10
+
 
 def _is_uuid(value: str) -> bool:
     """Tell whether *value* is already an ID; refuse a value that names nothing."""
@@ -193,8 +196,13 @@ class Resolver:
         if len(found) > 1:
             lines = "".join(
                 f"\n  {r['id']}  {r['status']}  {r['created_at']}"
-                for r in found.values()
+                for r in list(found.values())[:_MAX_LISTED]
             )
+            if len(found) > _MAX_LISTED:
+                lines += (
+                    f"\n  and {len(found) - _MAX_LISTED} more, see "
+                    "'accounts list --all --eab-kid'"
+                )
             raise AcmeehLookupError(
                 f"Several ACME accounts match '{value}'; use one of these IDs:{lines}"
             )
