@@ -33,8 +33,30 @@ def runner():
 
 @pytest.fixture
 def mock_client():
-    """Return a fully-mocked AcmeehAdminClient instance."""
-    return MagicMock()
+    """Return a fully-mocked AcmeehAdminClient instance.
+
+    Every reference resolves to itself; see test_resolve.py for real lookups.
+    """
+    client = MagicMock()
+    for kind in ("eab", "identifier", "profile", "user", "account"):
+        getattr(client.resolve, kind).side_effect = lambda value: value
+    return client
+
+
+@pytest.fixture
+def named(mock_client):
+    """Client whose resolver answers ``<kind>-id`` for every name."""
+    for kind in ("eab", "identifier", "profile", "user", "account"):
+        method = getattr(mock_client.resolve, kind)
+        method.side_effect = None
+        method.return_value = f"{kind}-id"
+    mock_client.eab.set_max_accounts.return_value = {
+        "effective_max_accounts": None,
+        "active_accounts": 0,
+        "accounts_registered": 0,
+    }
+    mock_client.eab.get_csr_profile.return_value = {"id": "linked-id"}
+    return mock_client
 
 
 @pytest.fixture

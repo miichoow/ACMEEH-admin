@@ -89,18 +89,19 @@ def list_accounts(
 
 
 @accounts.command()
-@click.argument("account_id")
+@click.argument("account_id", metavar="ACCOUNT")
 @handle_errors
 @pass_client
 @click.pass_context
 def get(ctx, client: AcmeehAdminClient, account_id: str):
-    """Get an ACME account by ID."""
+    """Get an ACME account."""
+    account_id = client.resolve.account(account_id)
     data = client.accounts.get(account_id)
     output(data, get_format(ctx))
 
 
 @accounts.command()
-@click.argument("account_id")
+@click.argument("account_id", metavar="ACCOUNT")
 @click.option("--reason", default=None, help="Reason sent to the server's security log")
 @description_option
 @click.confirmation_option(
@@ -117,6 +118,7 @@ def revoke(
     description: str | None,
 ):
     """Revoke an ACME account."""
+    account_id = client.resolve.account(account_id)
     data = client.accounts.revoke(
         account_id, **given(reason=reason, description=description)
     )

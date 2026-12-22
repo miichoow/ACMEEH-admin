@@ -56,31 +56,33 @@ def create(
 
 
 @identifiers.command()
-@click.argument("identifier_id")
+@click.argument("identifier_id", metavar="IDENTIFIER")
 @handle_errors
 @pass_client
 @click.pass_context
 def get(ctx, client: AcmeehAdminClient, identifier_id: str):
     """Get an allowed identifier."""
+    identifier_id = client.resolve.identifier(identifier_id)
     data = client.identifiers.get(identifier_id)
     output(data, get_format(ctx))
 
 
 @identifiers.command()
-@click.argument("identifier_id")
+@click.argument("identifier_id", metavar="IDENTIFIER")
 @click.confirmation_option(prompt="Are you sure?")
 @description_option
 @handle_errors
 @pass_client
 def delete(client: AcmeehAdminClient, identifier_id: str, description: str | None):
     """Delete an allowed identifier."""
+    identifier_id = client.resolve.identifier(identifier_id)
     client.identifiers.delete(identifier_id, **given(description=description))
     click.echo("Identifier deleted.")
 
 
 @identifiers.command("add-account")
-@click.argument("identifier_id")
-@click.argument("account_id")
+@click.argument("identifier_id", metavar="IDENTIFIER")
+@click.argument("account_id", metavar="ACCOUNT")
 @description_option
 @handle_errors
 @pass_client
@@ -91,6 +93,8 @@ def add_account(
     description: str | None,
 ):
     """Associate an identifier with an ACME account."""
+    identifier_id = client.resolve.identifier(identifier_id)
+    account_id = client.resolve.account(account_id)
     client.identifiers.add_account(
         identifier_id, account_id, **given(description=description)
     )
@@ -98,8 +102,8 @@ def add_account(
 
 
 @identifiers.command("remove-account")
-@click.argument("identifier_id")
-@click.argument("account_id")
+@click.argument("identifier_id", metavar="IDENTIFIER")
+@click.argument("account_id", metavar="ACCOUNT")
 @description_option
 @handle_errors
 @pass_client
@@ -110,6 +114,8 @@ def remove_account(
     description: str | None,
 ):
     """Remove an identifier-account association."""
+    identifier_id = client.resolve.identifier(identifier_id)
+    account_id = client.resolve.account(account_id)
     client.identifiers.remove_account(
         identifier_id, account_id, **given(description=description)
     )
@@ -117,12 +123,13 @@ def remove_account(
 
 
 @identifiers.command("list-for-account")
-@click.argument("account_id")
+@click.argument("account_id", metavar="ACCOUNT")
 @handle_errors
 @pass_client
 @click.pass_context
 def list_for_account(ctx, client: AcmeehAdminClient, account_id: str):
     """List allowed identifiers for an ACME account."""
+    account_id = client.resolve.account(account_id)
     data = client.identifiers.list_for_account(account_id)
     output(
         data,

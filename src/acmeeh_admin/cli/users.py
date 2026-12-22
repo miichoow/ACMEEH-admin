@@ -41,18 +41,19 @@ def create(ctx, client: AcmeehAdminClient, username: str, email: str, role: str)
 
 
 @users.command()
-@click.argument("user_id")
+@click.argument("user_id", metavar="USER")
 @handle_errors
 @pass_client
 @click.pass_context
 def get(ctx, client: AcmeehAdminClient, user_id: str):
     """Get a specific admin user."""
+    user_id = client.resolve.user(user_id)
     data = client.users.get(user_id)
     output(data, get_format(ctx))
 
 
 @users.command()
-@click.argument("user_id")
+@click.argument("user_id", metavar="USER")
 @click.option("--enabled/--disabled", default=None, help="Enable or disable the user")
 @click.option("--role", default=None, help="New role: admin or auditor")
 @handle_errors
@@ -71,17 +72,19 @@ def update(
         raise click.UsageError(
             "Nothing to update: pass --enabled/--disabled and/or --role."
         )
+    user_id = client.resolve.user(user_id)
     data = client.users.update(user_id, **kwargs)
     output(data, get_format(ctx))
 
 
 @users.command()
-@click.argument("user_id")
+@click.argument("user_id", metavar="USER")
 @click.confirmation_option(prompt="Are you sure you want to delete this user?")
 @handle_errors
 @pass_client
 def delete(client: AcmeehAdminClient, user_id: str):
     """Delete an admin user."""
+    user_id = client.resolve.user(user_id)
     client.users.delete(user_id)
     click.echo("User deleted.")
 

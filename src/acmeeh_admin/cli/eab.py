@@ -105,36 +105,39 @@ def create(
 
 
 @eab.command()
-@click.argument("cred_id")
+@click.argument("cred_id", metavar="EAB")
 @handle_errors
 @pass_client
 @click.pass_context
 def get(ctx, client: AcmeehAdminClient, cred_id: str):
     """Get a specific EAB credential."""
+    cred_id = client.resolve.eab(cred_id)
     data = client.eab.get(cred_id)
     output(data, get_format(ctx))
 
 
 @eab.command()
-@click.argument("cred_id")
+@click.argument("cred_id", metavar="EAB")
 @description_option
 @handle_errors
 @pass_client
 @click.pass_context
 def revoke(ctx, client: AcmeehAdminClient, cred_id: str, description: str | None):
     """Revoke an EAB credential and every account created with it."""
+    cred_id = client.resolve.eab(cred_id)
     data = client.eab.revoke(cred_id, **given(description=description))
     output(data, get_format(ctx))
 
 
 @eab.command("rotate-hmac")
-@click.argument("cred_id")
+@click.argument("cred_id", metavar="EAB")
 @description_option
 @handle_errors
 @pass_client
 @click.pass_context
 def rotate_hmac(ctx, client: AcmeehAdminClient, cred_id: str, description: str | None):
     """Replace the HMAC key. The new key is shown only once."""
+    cred_id = client.resolve.eab(cred_id)
     data = client.eab.rotate_hmac(cred_id, **given(description=description))
     output(data, get_format(ctx))
     click.echo(
@@ -146,7 +149,7 @@ def rotate_hmac(ctx, client: AcmeehAdminClient, cred_id: str, description: str |
 
 
 @eab.command("set-policy")
-@click.argument("cred_id")
+@click.argument("cred_id", metavar="EAB")
 @click.option(
     "--max-accounts",
     type=_MaxAccounts(allow_default=True),
@@ -165,6 +168,7 @@ def set_policy(
     description: str | None,
 ):
     """Set how many accounts may be created. Never revokes an account."""
+    cred_id = client.resolve.eab(cred_id)
     data = client.eab.set_max_accounts(
         cred_id,
         None if max_accounts == "default" else max_accounts,
@@ -190,8 +194,8 @@ def set_policy(
 
 
 @eab.command("add-identifier")
-@click.argument("eab_id")
-@click.argument("identifier_id")
+@click.argument("eab_id", metavar="EAB")
+@click.argument("identifier_id", metavar="IDENTIFIER")
 @description_option
 @handle_errors
 @pass_client
@@ -204,13 +208,15 @@ def add_identifier(
     description: str | None,
 ):
     """Link an allowed identifier to an EAB credential."""
+    eab_id = client.resolve.eab(eab_id)
+    identifier_id = client.resolve.identifier(identifier_id)
     client.eab.add_identifier(eab_id, identifier_id, **given(description=description))
     click.echo("OK")
 
 
 @eab.command("remove-identifier")
-@click.argument("eab_id")
-@click.argument("identifier_id")
+@click.argument("eab_id", metavar="EAB")
+@click.argument("identifier_id", metavar="IDENTIFIER")
 @description_option
 @handle_errors
 @pass_client
@@ -223,6 +229,8 @@ def remove_identifier(
     description: str | None,
 ):
     """Unlink an allowed identifier from an EAB credential."""
+    eab_id = client.resolve.eab(eab_id)
+    identifier_id = client.resolve.identifier(identifier_id)
     client.eab.remove_identifier(
         eab_id, identifier_id, **given(description=description)
     )
@@ -230,12 +238,13 @@ def remove_identifier(
 
 
 @eab.command("list-identifiers")
-@click.argument("eab_id")
+@click.argument("eab_id", metavar="EAB")
 @handle_errors
 @pass_client
 @click.pass_context
 def list_identifiers(ctx, client: AcmeehAdminClient, eab_id: str):
     """List allowed identifiers linked to an EAB credential."""
+    eab_id = client.resolve.eab(eab_id)
     data = client.eab.list_identifiers(eab_id)
     output(
         data,
@@ -248,24 +257,27 @@ def list_identifiers(ctx, client: AcmeehAdminClient, eab_id: str):
 
 
 @eab.command("assign-profile")
-@click.argument("eab_id")
-@click.argument("profile_id")
+@click.argument("eab_id", metavar="EAB")
+@click.argument("profile_id", metavar="PROFILE")
 @handle_errors
 @pass_client
 @click.pass_context
 def assign_profile(ctx, client: AcmeehAdminClient, eab_id: str, profile_id: str):
     """Assign a CSR profile to an EAB credential."""
+    eab_id = client.resolve.eab(eab_id)
+    profile_id = client.resolve.profile(profile_id)
     client.eab.assign_csr_profile(eab_id, profile_id)
     click.echo("OK")
 
 
 @eab.command("unassign-profile")
-@click.argument("eab_id")
+@click.argument("eab_id", metavar="EAB")
 @handle_errors
 @pass_client
 @click.pass_context
 def unassign_profile(ctx, client: AcmeehAdminClient, eab_id: str):
     """Remove the CSR profile assignment from an EAB credential."""
+    eab_id = client.resolve.eab(eab_id)
     profile = client.eab.get_csr_profile(eab_id)
     if profile is None:
         click.echo("No CSR profile assigned to this EAB credential.")
@@ -275,12 +287,13 @@ def unassign_profile(ctx, client: AcmeehAdminClient, eab_id: str):
 
 
 @eab.command("get-profile")
-@click.argument("eab_id")
+@click.argument("eab_id", metavar="EAB")
 @handle_errors
 @pass_client
 @click.pass_context
 def get_profile(ctx, client: AcmeehAdminClient, eab_id: str):
     """Get the CSR profile assigned to an EAB credential."""
+    eab_id = client.resolve.eab(eab_id)
     data = client.eab.get_csr_profile(eab_id)
     if data is None and get_format(ctx) != "json":
         click.echo("No CSR profile assigned.")

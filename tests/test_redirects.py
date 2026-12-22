@@ -69,9 +69,10 @@ def test_redirected_read_is_followed(mocked_responses, status):
 
 
 def test_cli_reports_the_redirect(cli_runner, mocked_responses):
-    _redirect(mocked_responses, "DELETE", "/users/u1", 302)
+    user_id = "11111111-1111-4111-8111-111111111111"
+    _redirect(mocked_responses, "DELETE", f"/users/{user_id}", 302)
     result = cli_runner.invoke(
-        cli, ["--server", BASE, "--token", "tok", "users", "delete", "u1", "--yes"]
+        cli, ["--server", BASE, "--token", "tok", "users", "delete", user_id, "--yes"]
     )
     assert result.exit_code == 1
     assert "User deleted" not in result.output
