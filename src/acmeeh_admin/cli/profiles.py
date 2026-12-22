@@ -7,6 +7,7 @@ from typing import Any
 import click
 
 from acmeeh_admin.cli._helpers import (
+    AccountGroup,
     get_format,
     handle_errors,
     json_object,
@@ -16,7 +17,7 @@ from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
 
 
-@click.group()
+@click.group(cls=AccountGroup)
 def profiles():
     """Manage CSR profiles."""
 

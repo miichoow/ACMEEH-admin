@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 import sys
 from typing import Any
 
@@ -21,6 +22,32 @@ from acmeeh_admin.exceptions import (
     AcmeehConnectionError,
     AcmeehInvalidArgumentError,
 )
+
+# A JWK thumbprint (43 base64url characters) that the parser takes for an option.
+_DASHED_THUMBPRINT_RE = re.compile(r"-[A-Za-z0-9_-]{42}")
+
+
+class AccountCommand(click.Command):
+    """Command that explains how to pass a thumbprint starting with a hyphen."""
+
+    def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
+        dashed = any(_DASHED_THUMBPRINT_RE.fullmatch(arg) for arg in args)
+        try:
+            return super().parse_args(ctx, args)
+        except click.UsageError as exc:
+            if not dashed:
+                raise
+            raise click.UsageError(
+                f"{exc.format_message()} If a thumbprint starts with '-', "
+                "put -- before it.",
+                ctx,
+            ) from exc
+
+
+class AccountGroup(click.Group):
+    """Group whose commands take ACME accounts."""
+
+    command_class = AccountCommand
 
 
 def pass_client(f):
