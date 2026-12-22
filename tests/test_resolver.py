@@ -316,3 +316,10 @@ def test_uppercase_uuid_is_an_id(client, mocked_responses, kind):
     value = "ABCDEF12-ABCD-4ABC-8ABC-ABCDEF123456"
     assert getattr(client.resolve, kind)(value) == value
     assert len(mocked_responses.calls) == 0
+
+
+def test_same_value_with_two_types_is_told_apart(client, mocked_responses):
+    add_identifiers(mocked_responses, (ID1, "dns", "10.0.0.1"), (ID2, "ip", "10.0.0.1"))
+    assert client.resolve.identifier("10.0.0.1") == ID2
+    assert client.resolve.identifier("ip:10.0.0.1") == ID2
+    assert client.resolve.identifier("dns:10.0.0.1") == ID1
