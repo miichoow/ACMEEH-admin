@@ -1,0 +1,170 @@
+"""Names (kid, domain, username...) are turned into IDs by exact match."""
+
+from __future__ import annotations
+
+import pytest
+import responses
+from responses import matchers
+
+from acmeeh_admin import AcmeehInvalidArgumentError, AcmeehLookupError
+from tests.conftest import ADMIN_PREFIX
+
+ID1 = "11111111-1111-4111-8111-111111111111"
+ID2 = "22222222-2222-4222-8222-222222222222"
+THUMBPRINT = "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs"
+KINDS = ("eab", "identifier", "profile", "user", "account")
+
+
+def account(id_, kid=None, thumbprint="t", status="valid"):
+    return {
+        "id": id_,
+        "eab_kid": kid,
+        "jwk_thumbprint": thumbprint,
+        "status": status,
+        "created_at": "2026-01-01T00:00:00+00:00",
+    }
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_uuid_is_returned_without_a_request(client, mocked_responses, kind):
+    assert getattr(client.resolve, kind)(ID1) == ID1
+    assert len(mocked_responses.calls) == 0
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_empty_value_is_refused_without_a_request(client, mocked_responses, kind):
+    with pytest.raises(AcmeehInvalidArgumentError):
+        getattr(client.resolve, kind)("")
+    assert len(mocked_responses.calls) == 0
+
+
+@pytest.mark.parametrize(
+    ("kind", "path", "field"),
+    [
+        ("eab", "/eab", "kid"),
+        ("profile", "/csr-profiles", "name"),
+        ("user", "/users", "username"),
+    ],
+)
+def test_name_is_matched_exactly(client, mocked_responses, kind, path, field):
+    mocked_responses.add(
+        responses.GET,
+        ADMIN_PREFIX + path,
+        json=[{"id": ID1, field: "web-01"}, {"id": ID2, field: "web"}],
+    )
+    resolve = getattr(client.resolve, kind)
+    assert resolve("web") == ID2
+    for wrong in ("we", "WEB", "web "):
+        with pytest.raises(AcmeehLookupError, match="No .* matches"):
+            resolve(wrong)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("example.com", ID1),
+        ("dns:Example.COM.", ID1),
+        ("*.bücher.example", ID2),
+        ("2001:DB8:0::1", "v6"),
+        ("ip:2001:db8::1", "v6"),
+        ("10.0.0.1", "v4"),
+    ],
+)
+def test_identifier_is_normalized_like_the_server(
+    client, mocked_responses, value, expected
+):
+    rows = [
+        (ID1, "dns", "example.com"),
+        (ID2, "dns", "*.xn--bcher-kva.example"),
+        ("v6", "ip", "2001:db8::1"),
+        ("v4", "ip", "10.0.0.1"),
+    ]
+    mocked_responses.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/allowed-identifiers",
+        json=[
+            {"id": i, "identifier_type": t, "identifier_value": v} for i, t, v in rows
+        ],
+    )
+    assert client.resolve.identifier(value) == expected
+
+
+def test_wildcard_and_base_domain_are_distinct(client, mocked_responses):
+    mocked_responses.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/allowed-identifiers",
+        json=[
+            {
+                "id": ID1,
+                "identifier_type": "dns",
+                "identifier_value": "*.example.com",
+            }
+        ],
+    )
+    with pytest.raises(AcmeehLookupError):
+        client.resolve.identifier("example.com")
+
+
+@pytest.mark.parametrize("value", ["ip:example.com", "dns:bü\u2028cher.example"])
+def test_malformed_identifier_is_refused_without_a_request(
+    client, mocked_responses, value
+):
+    with pytest.raises(AcmeehLookupError, match="is not"):
+        client.resolve.identifier(value)
+    assert len(mocked_responses.calls) == 0
+
+
+def add_accounts(rsps, rows, **query):
+    rsps.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/accounts",
+        json=rows,
+        match=[matchers.query_param_matcher(query)],
+    )
+
+
+def test_account_by_kid(client, mocked_responses):
+    add_accounts(mocked_responses, [account(ID1, "web")], eab_kid="web")
+    assert client.resolve.account("web") == ID1
+
+
+def test_account_by_kid_ignores_rows_of_another_kid(client, mocked_responses):
+    add_accounts(mocked_responses, [account(ID1, "other")], eab_kid="web")
+    with pytest.raises(AcmeehLookupError, match="No ACME account"):
+        client.resolve.account("web")
+
+
+def test_kid_with_several_accounts_is_refused_and_lists_them(client, mocked_responses):
+    rows = [account(ID1, "web"), account(ID2, "web", status="revoked")]
+    add_accounts(mocked_responses, rows, eab_kid="web")
+    with pytest.raises(AcmeehLookupError) as exc:
+        client.resolve.account("web")
+    text = str(exc.value)
+    assert f"{ID1}  valid  2026-01-01" in text
+    assert f"{ID2}  revoked  2026-01-01" in text
+
+
+def test_account_by_thumbprint_reads_every_page(client, mocked_responses):
+    add_accounts(mocked_responses, [], eab_kid=THUMBPRINT)
+    mocked_responses.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/accounts",
+        json=[account(ID1)],
+        headers={"Link": f'<{ADMIN_PREFIX}/accounts?limit=1&offset=1>;rel="next"'},
+        match=[matchers.query_param_matcher({})],
+    )
+    add_accounts(
+        mocked_responses,
+        [account(ID2, thumbprint=THUMBPRINT)],
+        limit="1",
+        offset="1",
+    )
+    assert client.resolve.account(THUMBPRINT) == ID2
+
+
+def test_kid_equal_to_another_accounts_thumbprint_is_refused(client, mocked_responses):
+    first, second = account(ID1, THUMBPRINT), account(ID2, thumbprint=THUMBPRINT)
+    add_accounts(mocked_responses, [first], eab_kid=THUMBPRINT)
+    add_accounts(mocked_responses, [first, second])
+    with pytest.raises(AcmeehLookupError, match="Several ACME accounts"):
+        client.resolve.account(THUMBPRINT)

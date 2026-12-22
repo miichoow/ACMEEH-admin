@@ -44,5 +44,9 @@ class AcmeehInvalidArgumentError(ValueError):
     """Raised before any request is sent when an argument cannot be used in a URL path."""
 
 
+class AcmeehLookupError(AcmeehInvalidArgumentError):
+    """Raised when a name matches no object, or more than one."""
+
+
 class AcmeehExportTruncatedWarning(UserWarning):
     """The server cut an audit-log export at its cap: the oldest entries are missing."""

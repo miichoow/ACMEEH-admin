@@ -7,6 +7,7 @@ from acmeeh_admin.exceptions import (
     AcmeehConnectionError,
     AcmeehExportTruncatedWarning,
     AcmeehInvalidArgumentError,
+    AcmeehLookupError,
 )
 
 __version__ = "1.1.0"
@@ -17,5 +18,6 @@ __all__ = [
     "AcmeehConnectionError",
     "AcmeehExportTruncatedWarning",
     "AcmeehInvalidArgumentError",
+    "AcmeehLookupError",
     "__version__",
 ]

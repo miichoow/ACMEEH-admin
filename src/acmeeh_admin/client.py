@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from acmeeh_admin._http import HttpSession
+from acmeeh_admin._resolver import Resolver
 from acmeeh_admin.resources.accounts import AccountsResource
 from acmeeh_admin.resources.audit import AuditResource
 from acmeeh_admin.resources.auth import AuthResource
@@ -60,6 +61,7 @@ class AcmeehAdminClient:
         self.notifications = NotificationsResource(self._http)
         self.crl = CrlResource(self._http)
         self.maintenance = MaintenanceResource(self._http)
+        self.resolve = Resolver(self)
 
     def login(self, username: str, password: str) -> dict[str, Any]:
         """Authenticate and store the token for subsequent requests."""

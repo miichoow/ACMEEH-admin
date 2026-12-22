@@ -1,0 +1,160 @@
+"""Turn the names people use (kid, domain, username...) into server UUIDs.
+
+The Admin API addresses objects by UUID only.  Its listings carry the unique
+names, so the mapping is done here, always by exact match.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+from collections.abc import Iterable
+from typing import TYPE_CHECKING, Any
+
+import idna
+
+from acmeeh_admin._http import quote_segment
+from acmeeh_admin.exceptions import AcmeehLookupError
+
+if TYPE_CHECKING:
+    from acmeeh_admin.client import AcmeehAdminClient
+
+# The only form the server's routes accept.
+_UUID_RE = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
+# RFC 7638 SHA-256 thumbprint: 32 bytes in unpadded base64url.
+_THUMBPRINT_RE = re.compile(r"[A-Za-z0-9_-]{43}")
+
+
+def _is_uuid(value: str) -> bool:
+    """Tell whether *value* is already an ID; refuse a value that names nothing."""
+    quote_segment(value)
+    return _UUID_RE.fullmatch(value) is not None
+
+
+def _only(kind: str, value: str, ids: Iterable[str]) -> str:
+    """Return the single ID in *ids* or raise."""
+    unique = list(dict.fromkeys(ids))
+    if not unique:
+        raise AcmeehLookupError(f"No {kind} matches '{value}'.")
+    if len(unique) > 1:
+        raise AcmeehLookupError(
+            f"Several {kind}s match '{value}'; use one of these IDs: "
+            + ", ".join(unique)
+        )
+    return unique[0]
+
+
+def _normalize_dns(value: str) -> str:
+    """Return *value* as the server stores it: lower case, A-labels, no final dot."""
+    labels = value.strip().lower().removesuffix(".").split(".")
+    return ".".join(
+        label if label.isascii() else idna.encode(label, uts46=True).decode("ascii")
+        for label in labels
+    )
+
+
+def _parse_identifier(value: str) -> tuple[str, str]:
+    """Split ``[dns:|ip:]value`` into the type and the value stored by the server."""
+    prefix, _, rest = value.partition(":")
+    kind = prefix.lower()
+    if kind not in ("dns", "ip"):
+        kind, rest = "", value
+    if kind != "dns":
+        try:
+            return "ip", str(ipaddress.ip_address(rest.strip()))
+        except ValueError:
+            if kind == "ip":
+                raise AcmeehLookupError(f"'{rest}' is not an IP address.") from None
+    try:
+        return "dns", _normalize_dns(rest)
+    except idna.IDNAError as exc:
+        raise AcmeehLookupError(f"'{rest}' is not a domain name: {exc}") from exc
+
+
+class Resolver:
+    """Find the UUID of an object from its unique name.
+
+    A value that is already a UUID is returned unchanged, without a request.
+    Raises ``AcmeehLookupError`` when nothing, or more than one object, matches.
+    """
+
+    def __init__(self, client: AcmeehAdminClient) -> None:
+        self._client = client
+
+    def eab(self, value: str) -> str:
+        """Return the ID of an EAB credential from its kid."""
+        if _is_uuid(value):
+            return value
+        rows = self._client.eab.list()
+        return _only(
+            "EAB credential", value, (r["id"] for r in rows if r["kid"] == value)
+        )
+
+    def profile(self, value: str) -> str:
+        """Return the ID of a CSR profile from its name."""
+        if _is_uuid(value):
+            return value
+        rows = self._client.profiles.list()
+        return _only(
+            "CSR profile", value, (r["id"] for r in rows if r["name"] == value)
+        )
+
+    def user(self, value: str) -> str:
+        """Return the ID of an admin user from the username."""
+        if _is_uuid(value):
+            return value
+        rows = self._client.users.list()
+        return _only(
+            "admin user", value, (r["id"] for r in rows if r["username"] == value)
+        )
+
+    def identifier(self, value: str) -> str:
+        """Return the ID of an allowed identifier from its domain or IP address.
+
+        ``dns:`` or ``ip:`` may precede the value to state its type.
+        """
+        if _is_uuid(value):
+            return value
+        wanted = _parse_identifier(value)
+        rows = self._client.identifiers.list()
+        return _only(
+            "allowed identifier",
+            value,
+            (
+                r["id"]
+                for r in rows
+                if (r["identifier_type"], r["identifier_value"]) == wanted
+            ),
+        )
+
+    def account(self, value: str) -> str:
+        """Return the ID of an ACME account from its JWK thumbprint or EAB kid.
+
+        A kid is accepted only when one account, whatever its status, was
+        created with it.  A thumbprint requires reading every account.
+        """
+        if _is_uuid(value):
+            return value
+        # Compared again here: a server that ignored the filter would return
+        # unrelated accounts.
+        rows: list[dict[str, Any]] = [
+            r
+            for r in self._client.accounts.list_all(eab_kid=value)
+            if r.get("eab_kid") == value
+        ]
+        if _THUMBPRINT_RE.fullmatch(value):
+            rows += [
+                r
+                for r in self._client.accounts.list_all()
+                if r.get("jwk_thumbprint") == value
+            ]
+        found = {r["id"]: r for r in rows}
+        if len(found) > 1:
+            lines = "".join(
+                f"\n  {r['id']}  {r['status']}  {r['created_at']}"
+                for r in found.values()
+            )
+            raise AcmeehLookupError(
+                f"Several ACME accounts match '{value}'; use one of these IDs:{lines}"
+            )
+        return _only("ACME account", value, found)

@@ -79,6 +79,7 @@ pip install -e ".[dev]"
 |------------|--------------|---------------|
 | `requests` | >= 2.28, < 3 | HTTP client   |
 | `click`    | >= 8.1, < 9  | CLI framework |
+| `idna`     | >= 2.5, < 4  | Domain names  |
 
 ---
 
@@ -95,6 +96,7 @@ from acmeeh_admin import (
     AcmeehAuthenticationError,  # 401/403 errors
     AcmeehConnectionError,      # Unreachable server / timeout
     AcmeehInvalidArgumentError, # Argument that cannot be sent (a ValueError)
+    AcmeehLookupError,          # Name that matches no object, or several
     AcmeehExportTruncatedWarning,  # Warning: the server cut an audit export
     __version__,                # Package version string (e.g. "1.1.0")
 )
