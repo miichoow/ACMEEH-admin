@@ -8,7 +8,11 @@ import pytest
 import responses
 from responses import matchers
 
-from acmeeh_admin import AcmeehInvalidArgumentError, AcmeehLookupError
+from acmeeh_admin import (
+    AcmeehAdminError,
+    AcmeehInvalidArgumentError,
+    AcmeehLookupError,
+)
 from tests.conftest import ADMIN_PREFIX
 
 ID1 = "11111111-1111-4111-8111-111111111111"
@@ -153,7 +157,7 @@ def test_account_by_thumbprint_reads_every_page(client, mocked_responses):
         f"{ADMIN_PREFIX}/accounts",
         json=[account(ID1)],
         headers={"Link": f'<{ADMIN_PREFIX}/accounts?limit=1&offset=1>;rel="next"'},
-        match=[matchers.query_param_matcher({})],
+        match=[matchers.query_param_matcher({"limit": "1000"})],
     )
     add_accounts(
         mocked_responses,
@@ -167,7 +171,7 @@ def test_account_by_thumbprint_reads_every_page(client, mocked_responses):
 def test_kid_equal_to_another_accounts_thumbprint_is_refused(client, mocked_responses):
     first, second = account(ID1, THUMBPRINT), account(ID2, thumbprint=THUMBPRINT)
     add_accounts(mocked_responses, [first], eab_kid=THUMBPRINT)
-    add_accounts(mocked_responses, [first, second])
+    add_accounts(mocked_responses, [first, second], limit="1000")
     with pytest.raises(AcmeehLookupError, match="Several ACME accounts"):
         client.resolve.account(THUMBPRINT)
 
@@ -277,3 +281,31 @@ def test_ten_accounts_are_all_listed(client, mocked_responses):
         client.resolve.account("web")
     assert ids[9] in str(exc.value)
     assert "more" not in str(exc.value)
+
+
+def test_default_page_size_is_used_when_the_server_refuses_large_pages(
+    client, mocked_responses
+):
+    add_accounts(mocked_responses, [], eab_kid=THUMBPRINT)
+    mocked_responses.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/accounts",
+        status=400,
+        json={"detail": "'limit' must not exceed 50"},
+        match=[matchers.query_param_matcher({"limit": "1000"})],
+    )
+    add_accounts(mocked_responses, [account(ID2, thumbprint=THUMBPRINT)])
+    assert client.resolve.account(THUMBPRINT) == ID2
+
+
+def test_other_errors_while_reading_accounts_are_raised(client, mocked_responses):
+    add_accounts(mocked_responses, [], eab_kid=THUMBPRINT)
+    mocked_responses.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/accounts",
+        status=500,
+        json={"detail": "down"},
+        match=[matchers.query_param_matcher({"limit": "1000"})],
+    )
+    with pytest.raises(AcmeehAdminError, match="down"):
+        client.resolve.account(THUMBPRINT)

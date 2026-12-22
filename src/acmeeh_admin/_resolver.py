@@ -15,7 +15,11 @@ from uuid import UUID
 import idna
 
 from acmeeh_admin._http import quote_segment
-from acmeeh_admin.exceptions import AcmeehInvalidArgumentError, AcmeehLookupError
+from acmeeh_admin.exceptions import (
+    AcmeehAdminError,
+    AcmeehInvalidArgumentError,
+    AcmeehLookupError,
+)
 
 if TYPE_CHECKING:
     from acmeeh_admin.client import AcmeehAdminClient
@@ -25,6 +29,8 @@ _UUID_RE = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECAS
 # RFC 7638 SHA-256 thumbprint: 32 bytes in unpadded base64url.
 _THUMBPRINT_RE = re.compile(r"[A-Za-z0-9_-]{43}")
 
+# The server's default ``admin_api.max_page_size``; it refuses more.
+_PAGE_SIZE = 1000
 # Accounts named in an error: one kid can have thousands.
 _MAX_LISTED = 10
 
@@ -170,6 +176,15 @@ class Resolver:
         )
         return _only("allowed identifier", value, (r["id"] for r in found))
 
+    def _all_accounts(self) -> list[dict[str, Any]]:
+        """Read every account, in large pages when the server allows them."""
+        try:
+            return self._client.accounts.list_all(limit=_PAGE_SIZE)
+        except AcmeehAdminError as exc:
+            if exc.status_code != 400:
+                raise
+            return self._client.accounts.list_all()
+
     def account(self, value: str | UUID) -> str:
         """Return the ID of an ACME account from its JWK thumbprint or EAB kid.
 
@@ -188,9 +203,7 @@ class Resolver:
         ]
         if _THUMBPRINT_RE.fullmatch(value):
             rows += [
-                r
-                for r in self._client.accounts.list_all()
-                if r.get("jwk_thumbprint") == value
+                r for r in self._all_accounts() if r.get("jwk_thumbprint") == value
             ]
         found = {r["id"]: r for r in rows}
         if len(found) > 1:
