@@ -1273,7 +1273,7 @@ pytest tests/resources/test_eab.py -k "test_revoke"  # Single test
 - Private modules prefixed with underscore (`_http.py`, `_pagination.py`, `_helpers.py`)
 - Resource classes inherit from `BaseResource`
 - CLI commands use `@handle_errors` and `@pass_client` decorators
-- Confirmation prompts on destructive CLI operations (`delete`) via `@click.confirmation_option` (skippable with `--yes`)
+- Confirmation prompts on destructive CLI operations (`delete`, `accounts revoke`, `certificates bulk-revoke`), asked once the object is found (skippable with `--yes`)
 
 ### Project Layout
 
