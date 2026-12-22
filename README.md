@@ -462,7 +462,7 @@ acmeeh-admin eab assign-profile web-prod-01 web-server
 
 - Names match exactly. When nothing or several objects match, the command changes nothing and exits with code 1.
 - One EAB credential can create several accounts: its kid is accepted as `<ACCOUNT>` only when it has created one, whatever its status. Otherwise the error lists the account IDs.
-- A value in UUID form is always taken as an ID, even if a kid has that form.
+- A UUID with hyphens is always taken as an ID, even if a kid has that form. Other UUID forms (without hyphens, in braces) are taken as an ID when no name matches.
 - Finding an account by thumbprint reads the whole account list.
 
 ### Command Reference

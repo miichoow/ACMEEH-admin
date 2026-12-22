@@ -10,6 +10,7 @@ import ipaddress
 import re
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
+from uuid import UUID
 
 import idna
 
@@ -32,10 +33,17 @@ def _is_uuid(value: str) -> bool:
 
 
 def _only(kind: str, value: str, ids: Iterable[str]) -> str:
-    """Return the single ID in *ids* or raise."""
+    """Return the single ID in *ids* or raise.
+
+    When there is none, *value* may still be an ID written in another UUID form
+    (without hyphens, in braces...). Names go first: a kid can look like that.
+    """
     unique = list(dict.fromkeys(ids))
     if not unique:
-        raise AcmeehLookupError(f"No {kind} matches '{value}'.")
+        try:
+            return str(UUID(value))
+        except ValueError:
+            raise AcmeehLookupError(f"No {kind} matches '{value}'.") from None
     if len(unique) > 1:
         raise AcmeehLookupError(
             f"Several {kind}s match '{value}'; use one of these IDs: "

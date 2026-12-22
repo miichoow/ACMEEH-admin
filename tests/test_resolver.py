@@ -168,3 +168,23 @@ def test_kid_equal_to_another_accounts_thumbprint_is_refused(client, mocked_resp
     add_accounts(mocked_responses, [first, second])
     with pytest.raises(AcmeehLookupError, match="Several ACME accounts"):
         client.resolve.account(THUMBPRINT)
+
+
+@pytest.mark.parametrize(
+    "form", [ID1.replace("-", ""), f"{{{ID1}}}", f"urn:uuid:{ID1}"]
+)
+def test_other_uuid_forms_are_accepted_when_no_name_matches(
+    client, mocked_responses, form
+):
+    mocked_responses.add(responses.GET, f"{ADMIN_PREFIX}/users", json=[])
+    add_accounts(mocked_responses, [], eab_kid=form)
+    assert client.resolve.user(form) == ID1
+    assert client.resolve.account(form) == ID1
+
+
+def test_a_name_wins_over_a_uuid_without_hyphens(client, mocked_responses):
+    kid = ID1.replace("-", "")
+    mocked_responses.add(
+        responses.GET, f"{ADMIN_PREFIX}/eab", json=[{"id": ID2, "kid": kid}]
+    )
+    assert client.resolve.eab(kid) == ID2
