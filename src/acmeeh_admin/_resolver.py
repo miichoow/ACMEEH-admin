@@ -82,7 +82,7 @@ def _normalize(kind: str, value: str) -> str:
 def _stored_as(row: dict[str, Any], kind: str, normalized: str) -> bool:
     """Tell whether *row* is that identifier, whatever form it was stored in.
 
-    ACMEEH before 2.2 stored values as typed and upgrades leave them so.
+    ACMEEH before 2.3 stored values as typed and upgrades leave them so.
     """
     if row["identifier_type"] != kind:
         return False
