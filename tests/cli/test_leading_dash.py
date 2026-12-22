@@ -23,7 +23,7 @@ def test_error_tells_how_to_pass_the_thumbprint(invoke, named, command, start):
     thumbprint = start.ljust(43, "x")
     result = invoke(*command, thumbprint)
     assert result.exit_code == 2
-    assert HINT in " ".join(result.output.split())
+    assert "\nIf a thumbprint starts with '-', put -- before it." in result.output
     named.resolve.account.assert_not_called()
 
 

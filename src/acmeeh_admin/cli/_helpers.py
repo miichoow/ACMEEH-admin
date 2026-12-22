@@ -38,7 +38,7 @@ class AccountCommand(click.Command):
             if not dashed:
                 raise
             raise click.UsageError(
-                f"{exc.format_message()} If a thumbprint starts with '-', "
+                f"{exc.format_message()}\nIf a thumbprint starts with '-', "
                 "put -- before it.",
                 ctx,
             ) from exc
