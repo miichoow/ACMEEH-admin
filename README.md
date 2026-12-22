@@ -464,6 +464,7 @@ acmeeh-admin eab assign-profile web-prod-01 web-server
 - One EAB credential can create several accounts: its kid is accepted as `<ACCOUNT>` only when it has created one, whatever its status. Otherwise the error lists the account IDs.
 - A UUID with hyphens is always taken as an ID, even if a kid has that form. Other UUID forms (without hyphens, in braces) are taken as an ID when no name matches.
 - Finding an account by thumbprint reads the whole account list.
+- On Linux and macOS, quote names that contain `*`, or the shell may replace them with file names. On Windows, `acmeeh-admin` takes every argument as typed: `*`, `~` and `%VAR%` are replaced only if the shell does it, also in `-o`.
 - A name or thumbprint that starts with `-` looks like an option: put `--` before it, after the options (`acmeeh-admin accounts get -- -Abc...`).
 
 ### Command Reference

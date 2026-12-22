@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import click
 
 from acmeeh_admin.cli.accounts import accounts
@@ -18,7 +20,20 @@ from acmeeh_admin.cli.profiles import profiles
 from acmeeh_admin.cli.users import users
 
 
-@click.group()
+class _RootGroup(click.Group):
+    """Group that takes its arguments as typed, on Windows too.
+
+    There, click replaces ``*``, ``~`` and ``%VAR%`` even in quoted arguments:
+    ``*.example.com`` would become the file ``www.example.com``, and the
+    command would act on another object.
+    """
+
+    def main(self, *args: Any, **kwargs: Any) -> Any:
+        kwargs.setdefault("windows_expand_args", False)
+        return super().main(*args, **kwargs)
+
+
+@click.group(cls=_RootGroup)
 @click.option("--server", default=None, envvar="ACMEEH_ADMIN_URL", help="Server URL")
 @click.option("--token", default=None, envvar="ACMEEH_ADMIN_TOKEN", help="Bearer token")
 @click.option(
