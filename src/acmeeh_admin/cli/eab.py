@@ -4,9 +4,45 @@ from __future__ import annotations
 
 import click
 
-from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli._helpers import (
+    description_option,
+    get_format,
+    given,
+    handle_errors,
+    pass_client,
+)
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
+
+
+class _MaxAccounts(click.ParamType):
+    """A positive number, ``unlimited`` and, when allowed, ``default``."""
+
+    name = "N|unlimited"
+
+    def __init__(self, allow_default: bool = False) -> None:
+        self._words = ("unlimited", "default") if allow_default else ("unlimited",)
+
+    def convert(self, value, param, ctx):
+        if isinstance(value, int) or value in self._words:
+            return value
+        if value.isascii() and value.isdigit() and int(value) >= 1:
+            return int(value)
+        self.fail(
+            f"must be a positive number or one of: {', '.join(self._words)}", param, ctx
+        )
+
+
+def _table_row(cred: dict) -> dict:
+    """Return *cred* with its limit and accounts (active/created) in readable form."""
+    if "accounts_registered" not in cred:  # server without account limits
+        return {**cred, "max_accounts": None}
+    limit = cred["effective_max_accounts"]
+    return {
+        **cred,
+        "max_accounts": "unlimited" if limit is None else limit,
+        "accounts": f"{cred['active_accounts']}/{cred['accounts_registered']}",
+    }
 
 
 @click.group()
@@ -21,22 +57,47 @@ def eab():
 def list_eab(ctx, client: AcmeehAdminClient):
     """List all EAB credentials."""
     data = client.eab.list()
+    fmt = get_format(ctx)
     output(
-        data,
-        get_format(ctx),
-        columns=["id", "kid", "label", "revoked", "used", "created_at"],
+        [_table_row(c) for c in data] if fmt == "table" else data,
+        fmt,
+        columns=[
+            "id",
+            "kid",
+            "label",
+            "revoked",
+            "max_accounts",
+            "accounts",
+            "created_at",
+        ],
     )
 
 
 @eab.command()
 @click.argument("kid")
 @click.option("--label", default="", help="Human-readable label")
+@click.option(
+    "--max-accounts",
+    type=_MaxAccounts(),
+    default=None,
+    help="How many accounts may be created with it (default: server setting)",
+)
+@description_option
 @handle_errors
 @pass_client
 @click.pass_context
-def create(ctx, client: AcmeehAdminClient, kid: str, label: str):
+def create(
+    ctx,
+    client: AcmeehAdminClient,
+    kid: str,
+    label: str,
+    max_accounts: int | str | None,
+    description: str | None,
+):
     """Create an EAB credential."""
-    data = client.eab.create(kid, label)
+    data = client.eab.create(
+        kid, label, **given(max_accounts=max_accounts, description=description)
+    )
     # account_id is only populated once an ACME account consumes the credential.
     if isinstance(data, dict):
         data.pop("account_id", None)
@@ -56,13 +117,73 @@ def get(ctx, client: AcmeehAdminClient, cred_id: str):
 
 @eab.command()
 @click.argument("cred_id")
+@description_option
 @handle_errors
 @pass_client
 @click.pass_context
-def revoke(ctx, client: AcmeehAdminClient, cred_id: str):
-    """Revoke an EAB credential."""
-    data = client.eab.revoke(cred_id)
+def revoke(ctx, client: AcmeehAdminClient, cred_id: str, description: str | None):
+    """Revoke an EAB credential and every account created with it."""
+    data = client.eab.revoke(cred_id, **given(description=description))
     output(data, get_format(ctx))
+
+
+@eab.command("rotate-hmac")
+@click.argument("cred_id")
+@description_option
+@handle_errors
+@pass_client
+@click.pass_context
+def rotate_hmac(ctx, client: AcmeehAdminClient, cred_id: str, description: str | None):
+    """Replace the HMAC key. The new key is shown only once."""
+    data = client.eab.rotate_hmac(cred_id, **given(description=description))
+    output(data, get_format(ctx))
+    click.echo(
+        "Existing accounts keep working. After a leak, also check them with "
+        f"'accounts list --eab-kid {data['kid']}', revoke the unknown ones with "
+        "'accounts revoke' and their certificates with 'certificates bulk-revoke'.",
+        err=True,
+    )
+
+
+@eab.command("set-policy")
+@click.argument("cred_id")
+@click.option(
+    "--max-accounts",
+    type=_MaxAccounts(allow_default=True),
+    required=True,
+    help="Positive number, 'unlimited', or 'default' for the server setting",
+)
+@description_option
+@handle_errors
+@pass_client
+@click.pass_context
+def set_policy(
+    ctx,
+    client: AcmeehAdminClient,
+    cred_id: str,
+    max_accounts: int | str,
+    description: str | None,
+):
+    """Set how many accounts may be created. Never revokes an account."""
+    data = client.eab.set_max_accounts(
+        cred_id,
+        None if max_accounts == "default" else max_accounts,
+        **given(description=description),
+    )
+    output(data, get_format(ctx))
+    limit, active = data["effective_max_accounts"], data["active_accounts"]
+    if limit is not None and active > limit:
+        click.echo(
+            f"Warning: {active} active accounts for a limit of {limit}; "
+            "use 'accounts revoke' if some must stop.",
+            err=True,
+        )
+    if data["accounts_registered"] and data["remaining_accounts"] != 0:
+        click.echo(
+            "Warning: every copy of the HMAC key can create accounts again. "
+            f"Unless all of them are trusted, run 'eab rotate-hmac {cred_id}'.",
+            err=True,
+        )
 
 
 # -- EAB ↔ identifier linkage --
@@ -71,24 +192,40 @@ def revoke(ctx, client: AcmeehAdminClient, cred_id: str):
 @eab.command("add-identifier")
 @click.argument("eab_id")
 @click.argument("identifier_id")
+@description_option
 @handle_errors
 @pass_client
 @click.pass_context
-def add_identifier(ctx, client: AcmeehAdminClient, eab_id: str, identifier_id: str):
+def add_identifier(
+    ctx,
+    client: AcmeehAdminClient,
+    eab_id: str,
+    identifier_id: str,
+    description: str | None,
+):
     """Link an allowed identifier to an EAB credential."""
-    client.eab.add_identifier(eab_id, identifier_id)
+    client.eab.add_identifier(eab_id, identifier_id, **given(description=description))
     click.echo("OK")
 
 
 @eab.command("remove-identifier")
 @click.argument("eab_id")
 @click.argument("identifier_id")
+@description_option
 @handle_errors
 @pass_client
 @click.pass_context
-def remove_identifier(ctx, client: AcmeehAdminClient, eab_id: str, identifier_id: str):
+def remove_identifier(
+    ctx,
+    client: AcmeehAdminClient,
+    eab_id: str,
+    identifier_id: str,
+    description: str | None,
+):
     """Unlink an allowed identifier from an EAB credential."""
-    client.eab.remove_identifier(eab_id, identifier_id)
+    client.eab.remove_identifier(
+        eab_id, identifier_id, **given(description=description)
+    )
     click.echo("OK")
 
 

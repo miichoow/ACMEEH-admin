@@ -94,3 +94,16 @@ def json_object(
     if not isinstance(parsed, dict):
         raise click.BadParameter("must be a JSON object", ctx=ctx, param=param)
     return parsed
+
+
+description_option = click.option(
+    "--description",
+    "-d",
+    default=None,
+    help="Reason or ticket number, kept in the audit log",
+)
+
+
+def given(**kwargs: Any) -> dict[str, Any]:
+    """Return the options that the user gave (those that are not ``None``)."""
+    return {name: value for name, value in kwargs.items() if value is not None}

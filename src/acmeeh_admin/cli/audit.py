@@ -53,10 +53,16 @@ def list_audit(
         data, next_cursor = client.audit.list_page(
             limit=limit, cursor=cursor, **filters
         )
+    fmt = get_format(ctx)
+    if fmt == "table":
+        data = [
+            {**e, "description": (e.get("details") or {}).get("description")}
+            for e in data
+        ]
     output(
         data,
-        get_format(ctx),
-        columns=["id", "action", "user_id", "created_at", "details"],
+        fmt,
+        columns=["id", "action", "user_id", "created_at", "description", "details"],
     )
     if next_cursor:
         # stderr keeps stdout a clean table / JSON document.

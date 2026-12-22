@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import click
 
-from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli._helpers import (
+    description_option,
+    get_format,
+    given,
+    handle_errors,
+    pass_client,
+)
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
 
@@ -31,12 +37,21 @@ def list_identifiers(ctx, client: AcmeehAdminClient):
 @identifiers.command()
 @click.argument("identifier_type")
 @click.argument("value")
+@description_option
 @handle_errors
 @pass_client
 @click.pass_context
-def create(ctx, client: AcmeehAdminClient, identifier_type: str, value: str):
+def create(
+    ctx,
+    client: AcmeehAdminClient,
+    identifier_type: str,
+    value: str,
+    description: str | None,
+):
     """Create a new allowed identifier (type: dns or ip)."""
-    data = client.identifiers.create(identifier_type, value)
+    data = client.identifiers.create(
+        identifier_type, value, **given(description=description)
+    )
     output(data, get_format(ctx))
 
 
@@ -54,33 +69,50 @@ def get(ctx, client: AcmeehAdminClient, identifier_id: str):
 @identifiers.command()
 @click.argument("identifier_id")
 @click.confirmation_option(prompt="Are you sure?")
+@description_option
 @handle_errors
 @pass_client
-def delete(client: AcmeehAdminClient, identifier_id: str):
+def delete(client: AcmeehAdminClient, identifier_id: str, description: str | None):
     """Delete an allowed identifier."""
-    client.identifiers.delete(identifier_id)
+    client.identifiers.delete(identifier_id, **given(description=description))
     click.echo("Identifier deleted.")
 
 
 @identifiers.command("add-account")
 @click.argument("identifier_id")
 @click.argument("account_id")
+@description_option
 @handle_errors
 @pass_client
-def add_account(client: AcmeehAdminClient, identifier_id: str, account_id: str):
+def add_account(
+    client: AcmeehAdminClient,
+    identifier_id: str,
+    account_id: str,
+    description: str | None,
+):
     """Associate an identifier with an ACME account."""
-    client.identifiers.add_account(identifier_id, account_id)
+    client.identifiers.add_account(
+        identifier_id, account_id, **given(description=description)
+    )
     click.echo("Account associated.")
 
 
 @identifiers.command("remove-account")
 @click.argument("identifier_id")
 @click.argument("account_id")
+@description_option
 @handle_errors
 @pass_client
-def remove_account(client: AcmeehAdminClient, identifier_id: str, account_id: str):
+def remove_account(
+    client: AcmeehAdminClient,
+    identifier_id: str,
+    account_id: str,
+    description: str | None,
+):
     """Remove an identifier-account association."""
-    client.identifiers.remove_account(identifier_id, account_id)
+    client.identifiers.remove_account(
+        identifier_id, account_id, **given(description=description)
+    )
     click.echo("Account removed.")
 
 

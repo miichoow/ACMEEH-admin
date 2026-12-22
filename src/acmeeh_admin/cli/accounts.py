@@ -4,14 +4,20 @@ from __future__ import annotations
 
 import click
 
-from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli._helpers import (
+    description_option,
+    get_format,
+    given,
+    handle_errors,
+    pass_client,
+)
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
 
 
 @click.group()
 def accounts():
-    """Inspect ACME accounts."""
+    """Inspect and revoke ACME accounts."""
 
 
 @accounts.command("list")
@@ -90,4 +96,28 @@ def list_accounts(
 def get(ctx, client: AcmeehAdminClient, account_id: str):
     """Get an ACME account by ID."""
     data = client.accounts.get(account_id)
+    output(data, get_format(ctx))
+
+
+@accounts.command()
+@click.argument("account_id")
+@click.option("--reason", default=None, help="Reason sent to the server's security log")
+@description_option
+@click.confirmation_option(
+    prompt="Revoke this account? This cannot be undone; its certificates stay valid."
+)
+@handle_errors
+@pass_client
+@click.pass_context
+def revoke(
+    ctx,
+    client: AcmeehAdminClient,
+    account_id: str,
+    reason: str | None,
+    description: str | None,
+):
+    """Revoke an ACME account."""
+    data = client.accounts.revoke(
+        account_id, **given(reason=reason, description=description)
+    )
     output(data, get_format(ctx))
