@@ -202,3 +202,57 @@ def test_uuid_object_is_accepted(client, mocked_responses, kind):
 def test_empty_value_has_a_clear_message(client, kind):
     with pytest.raises(AcmeehInvalidArgumentError, match="must not be empty"):
         getattr(client.resolve, kind)("")
+
+
+def add_identifiers(rsps, *rows):
+    rsps.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/allowed-identifiers",
+        json=[
+            {"id": i, "identifier_type": t, "identifier_value": v} for i, t, v in rows
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "stored", "other_form"),
+    [
+        ("ip", "2001:DB8:0::7", "2001:db8::7"),
+        ("dns", "bücher.example", "xn--bcher-kva.example"),
+        ("dns", "dot.example.", "dot.example"),
+    ],
+)
+def test_identifier_stored_unnormalized_by_an_old_server_is_found(
+    client, mocked_responses, kind, stored, other_form
+):
+    add_identifiers(mocked_responses, (ID1, kind, stored))
+    for value in (stored, f"{kind}:{stored}", other_form):
+        assert client.resolve.identifier(value) == ID1
+
+
+def test_exact_identifier_wins_over_an_equivalent_one(client, mocked_responses):
+    add_identifiers(
+        mocked_responses, (ID1, "ip", "2001:DB8:0::7"), (ID2, "ip", "2001:db8::7")
+    )
+    assert client.resolve.identifier("2001:DB8:0::7") == ID1
+    assert client.resolve.identifier("2001:db8::7") == ID2
+    with pytest.raises(AcmeehLookupError, match="Several allowed identifiers"):
+        client.resolve.identifier("2001:DB8::7")
+
+
+def test_ip_stored_as_a_domain_by_an_old_server_is_found(client, mocked_responses):
+    add_identifiers(mocked_responses, (ID1, "dns", "10.0.0.1"))
+    assert client.resolve.identifier("10.0.0.1") == ID1
+    assert client.resolve.identifier("dns:10.0.0.1") == ID1
+    with pytest.raises(AcmeehLookupError):
+        client.resolve.identifier("ip:10.0.0.1")
+
+
+def test_stored_value_that_cannot_be_normalized_is_skipped(client, mocked_responses):
+    add_identifiers(
+        mocked_responses,
+        (ID1, "dns", "b\u2028ü.example"),
+        (ID1, "ip", "not-an-ip"),
+        (ID2, "dns", "dot.example."),
+    )
+    assert client.resolve.identifier("dot.example") == ID2

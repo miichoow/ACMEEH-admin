@@ -63,22 +63,47 @@ def _normalize_dns(value: str) -> str:
     )
 
 
-def _parse_identifier(value: str) -> tuple[str, str]:
-    """Split ``[dns:|ip:]value`` into the type and the value stored by the server."""
+def _normalize(kind: str, value: str) -> str:
+    """Return an identifier as the server stores it; ``ValueError`` if malformed."""
+    if kind == "ip":
+        return str(ipaddress.ip_address(value.strip()))
+    return _normalize_dns(value)
+
+
+def _stored_as(row: dict[str, Any], kind: str, normalized: str) -> bool:
+    """Tell whether *row* is that identifier, whatever form it was stored in.
+
+    ACMEEH before 2.2 stored values as typed and upgrades leave them so.
+    """
+    if row["identifier_type"] != kind:
+        return False
+    try:
+        return _normalize(kind, row["identifier_value"]) == normalized
+    except ValueError:
+        return False
+
+
+def _split_identifier(value: str) -> tuple[str, str]:
+    """Split ``[dns:|ip:]value``; the type is empty when it is not given."""
     prefix, _, rest = value.partition(":")
-    kind = prefix.lower()
-    if kind not in ("dns", "ip"):
-        kind, rest = "", value
+    if prefix.lower() in ("dns", "ip"):
+        return prefix.lower(), rest.strip()
+    return "", value.strip()
+
+
+def _parse_identifier(value: str) -> tuple[str, str]:
+    """Return the type and the normalized value of ``[dns:|ip:]value``."""
+    kind, text = _split_identifier(value)
     if kind != "dns":
         try:
-            return "ip", str(ipaddress.ip_address(rest.strip()))
+            return "ip", _normalize("ip", text)
         except ValueError:
             if kind == "ip":
-                raise AcmeehLookupError(f"'{rest}' is not an IP address.") from None
+                raise AcmeehLookupError(f"'{text}' is not an IP address.") from None
     try:
-        return "dns", _normalize_dns(rest)
-    except idna.IDNAError as exc:
-        raise AcmeehLookupError(f"'{rest}' is not a domain name: {exc}") from exc
+        return "dns", _normalize("dns", text)
+    except ValueError as exc:
+        raise AcmeehLookupError(f"'{text}' is not a domain name: {exc}") from exc
 
 
 class Resolver:
@@ -129,17 +154,18 @@ class Resolver:
         value = str(value)
         if _is_uuid(value):
             return value
-        wanted = _parse_identifier(value)
+        given, text = _split_identifier(value)
+        kind, normalized = _parse_identifier(value)
         rows = self._client.identifiers.list()
-        return _only(
-            "allowed identifier",
-            value,
-            (
-                r["id"]
-                for r in rows
-                if (r["identifier_type"], r["identifier_value"]) == wanted
-            ),
+        exact = [r for r in rows if r["identifier_value"] == text]
+        # The value as shown by the server goes first: an old entry and its
+        # normalized form can both exist.
+        found = (
+            [r for r in exact if r["identifier_type"] == kind]
+            or [r for r in rows if _stored_as(r, kind, normalized)]
+            or [r for r in exact if not given]
         )
+        return _only("allowed identifier", value, (r["id"] for r in found))
 
     def account(self, value: str | UUID) -> str:
         """Return the ID of an ACME account from its JWK thumbprint or EAB kid.
