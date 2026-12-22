@@ -6,7 +6,7 @@ import builtins
 from typing import Any
 
 from acmeeh_admin._http import quote_segment
-from acmeeh_admin.resources._base import BaseResource
+from acmeeh_admin.resources._base import BaseResource, with_description
 
 
 class IdentifiersResource(BaseResource):
@@ -20,13 +20,14 @@ class IdentifiersResource(BaseResource):
         self,
         identifier_type: str,
         value: str,
+        *,
+        description: str | None = None,
     ) -> dict[str, Any]:
         """Create a new allowed identifier."""
-        resp = self._http.post(
-            "/allowed-identifiers",
-            json={"type": identifier_type, "value": value},
-        )
-        return resp.json()
+        body = {"type": identifier_type, "value": value}
+        return self._http.post(
+            "/allowed-identifiers", json=with_description(body, description)
+        ).json()
 
     def get(self, identifier_id: str) -> dict[str, Any]:
         """Get an allowed identifier with its associated accounts."""
@@ -34,28 +35,29 @@ class IdentifiersResource(BaseResource):
             f"/allowed-identifiers/{quote_segment(identifier_id)}",
         ).json()
 
-    def delete(self, identifier_id: str) -> None:
+    def delete(self, identifier_id: str, *, description: str | None = None) -> None:
         """Delete an allowed identifier."""
-        self._http.delete(f"/allowed-identifiers/{quote_segment(identifier_id)}")
+        self._http.delete(
+            f"/allowed-identifiers/{quote_segment(identifier_id)}",
+            json=with_description(None, description),
+        )
 
     def add_account(
-        self,
-        identifier_id: str,
-        account_id: str,
+        self, identifier_id: str, account_id: str, *, description: str | None = None
     ) -> None:
         """Associate an allowed identifier with an ACME account."""
         self._http.link(
             f"/allowed-identifiers/{quote_segment(identifier_id)}/accounts/{quote_segment(account_id)}",
+            json=with_description(None, description),
         )
 
     def remove_account(
-        self,
-        identifier_id: str,
-        account_id: str,
+        self, identifier_id: str, account_id: str, *, description: str | None = None
     ) -> None:
         """Remove an identifier-account association."""
         self._http.delete(
             f"/allowed-identifiers/{quote_segment(identifier_id)}/accounts/{quote_segment(account_id)}",
+            json=with_description(None, description),
         )
 
     def list_for_account(

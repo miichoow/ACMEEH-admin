@@ -7,11 +7,11 @@ from typing import Any
 
 from acmeeh_admin._http import quote_segment
 from acmeeh_admin._pagination import PaginatedIterator
-from acmeeh_admin.resources._base import BaseResource
+from acmeeh_admin.resources._base import BaseResource, with_description
 
 
 class AccountsResource(BaseResource):
-    """Inspect ACME accounts (read-only)."""
+    """Inspect and revoke ACME accounts."""
 
     @staticmethod
     def _params(
@@ -96,3 +96,17 @@ class AccountsResource(BaseResource):
     def get(self, account_id: str) -> dict[str, Any]:
         """Get a single ACME account with contacts, EAB kid, and CSR profile."""
         return self._http.get(f"/accounts/{quote_segment(account_id)}").json()
+
+    def revoke(
+        self,
+        account_id: str,
+        *,
+        reason: str | None = None,
+        description: str | None = None,
+    ) -> dict[str, Any]:
+        """Revoke an ACME account. Its certificates stay valid."""
+        body = {"reason": reason} if reason is not None else None
+        return self._http.post(
+            f"/accounts/{quote_segment(account_id)}/revoke",
+            json=with_description(body, description),
+        ).json()

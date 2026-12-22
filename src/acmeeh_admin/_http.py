@@ -279,12 +279,12 @@ class HttpSession:
     def patch(self, path: str, *, json: Any = None) -> requests.Response:
         return self.request("PATCH", path, json=json)
 
-    def delete(self, path: str) -> requests.Response:
-        return self.request("DELETE", path, expect_body=False)
+    def delete(self, path: str, *, json: Any = None) -> requests.Response:
+        return self.request("DELETE", path, json=json, expect_body=False)
 
-    def link(self, path: str) -> requests.Response:
+    def link(self, path: str, *, json: Any = None) -> requests.Response:
         """PUT that creates an association: the answer carries no data."""
-        return self.request("PUT", path, expect_body=False)
+        return self.request("PUT", path, json=json, expect_body=False)
 
     def get_stream(
         self,

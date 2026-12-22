@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from acmeeh_admin._http import HttpSession
+
+
+def with_description(
+    body: dict[str, Any] | None, description: str | None
+) -> dict[str, Any] | None:
+    """Add *description* to a request body; ``None`` when there is nothing to send."""
+    if description is None:
+        return body
+    return {**(body or {}), "description": description}
 
 
 class BaseResource:
