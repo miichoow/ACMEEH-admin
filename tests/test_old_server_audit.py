@@ -85,3 +85,24 @@ def test_recent_server_link_is_followed(client, mocked_responses):
     assert [e["id"] for e in client.audit.list_all(user_id="u1")] == ["e1", "e2"]
     assert len(mocked_responses.calls) == 2
     assert query(mocked_responses.calls[1].request)["user_id"] == "u1"
+
+
+def test_server_that_repeats_a_page_does_not_loop(client, mocked_responses):
+    kept = "since=1970-01-01T00%3A00%3A00%2B00%3A00"
+    mocked_responses.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/audit-log",
+        json=[entry(1, 1)],
+        headers={"Link": f'<http://new/api/audit-log?cursor=c&{kept}>;rel="next"'},
+    )
+    assert client.audit.list_all() == [entry(1, 1)]
+    assert len(mocked_responses.calls) == 2
+
+
+def test_blank_lines_of_an_export_are_skipped(client, mocked_responses):
+    mocked_responses.add(
+        responses.POST,
+        f"{ADMIN_PREFIX}/audit-log/export",
+        body='{"id":"1"}\n\n{"id":"2"}\n',
+    )
+    assert client.audit.export() == [{"id": "1"}, {"id": "2"}]

@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import warnings
 
+import pytest
+
 from acmeeh_admin.cli.main import cli
 from acmeeh_admin.exceptions import AcmeehExportTruncatedWarning
 
@@ -59,3 +61,15 @@ def test_no_warning_when_the_export_is_complete(invoke, mock_client):
     mock_client.audit.export.return_value = [ENTRY]
     result = invoke("audit", "export")
     assert "Warning" not in result.output
+
+
+def test_other_warnings_are_not_swallowed(invoke, mock_client):
+    def export(**_kwargs):
+        warnings.warn("something else", DeprecationWarning, stacklevel=1)
+        return [ENTRY]
+
+    mock_client.audit.export.side_effect = export
+    with pytest.warns(DeprecationWarning, match="something else"):
+        result = invoke("audit", "export")
+    assert result.exit_code == 0
+    assert "something else" not in result.stderr

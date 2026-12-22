@@ -100,3 +100,14 @@ class TestLogout:
 
         assert result.exit_code == 0
         assert "Logged out" in result.output
+
+
+def test_logout_with_a_token_option_and_nothing_saved(invoke, mock_client):
+    from acmeeh_admin.cli import config
+
+    with patch("acmeeh_admin.cli.auth.AcmeehAdminClient", return_value=mock_client):
+        result = invoke("logout")
+    assert result.exit_code == 0
+    assert result.output.strip() == "Logged out."
+    mock_client.logout.assert_called_once_with()
+    assert config.load_config() == {}

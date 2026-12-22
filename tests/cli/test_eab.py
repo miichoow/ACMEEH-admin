@@ -110,3 +110,10 @@ class TestGetProfile:
         mock_client.eab.get_csr_profile.return_value = PROFILE
         result = invoke("eab", "get-profile", "eab-1")
         assert result.exit_code == 0
+
+
+def test_create_shows_an_unexpected_reply_as_is(invoke, mock_client):
+    mock_client.eab.create.return_value = []
+    result = invoke("--format", "json", "eab", "create", "test-kid")
+    assert result.exit_code == 0
+    assert result.stdout.strip() == "[]"
