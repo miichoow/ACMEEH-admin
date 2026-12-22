@@ -164,9 +164,16 @@ class Resolver:
         if _is_uuid(value):
             return value
         given, text = _split_identifier(value)
-        kind, normalized = _parse_identifier(value)
         rows = self._client.identifiers.list()
         exact = [r for r in rows if r["identifier_value"] == text]
+        try:
+            kind, normalized = _parse_identifier(value)
+        except AcmeehLookupError:
+            # ACMEEH before 2.3 accepted malformed domains.
+            found = [r for r in exact if given in ("", r["identifier_type"])]
+            if not found:
+                raise
+            return _only("allowed identifier", value, (r["id"] for r in found))
         # The value as shown by the server goes first: an old entry and its
         # normalized form can both exist.
         found = (

@@ -112,12 +112,10 @@ def test_wildcard_and_base_domain_are_distinct(client, mocked_responses):
 
 
 @pytest.mark.parametrize("value", ["ip:example.com", "dns:bü\u2028cher.example"])
-def test_malformed_identifier_is_refused_without_a_request(
-    client, mocked_responses, value
-):
+def test_malformed_identifier_is_refused(client, mocked_responses, value):
+    add_identifiers(mocked_responses, (ID1, "dns", "example.com"))
     with pytest.raises(AcmeehLookupError, match="is not"):
         client.resolve.identifier(value)
-    assert len(mocked_responses.calls) == 0
 
 
 def add_accounts(rsps, rows, **query):
@@ -232,6 +230,17 @@ def test_identifier_stored_unnormalized_by_an_old_server_is_found(
     add_identifiers(mocked_responses, (ID1, kind, stored))
     for value in (stored, f"{kind}:{stored}", other_form):
         assert client.resolve.identifier(value) == ID1
+
+
+@pytest.mark.parametrize("stored", ["srv_é.example", "☃.example", "ab--é.example"])
+def test_invalid_domain_stored_by_an_old_server_is_found(
+    client, mocked_responses, stored
+):
+    add_identifiers(mocked_responses, (ID1, "dns", stored), (ID2, "dns", "example.com"))
+    assert client.resolve.identifier(stored) == ID1
+    assert client.resolve.identifier(f"dns:{stored}") == ID1
+    with pytest.raises(AcmeehLookupError, match="is not an IP address"):
+        client.resolve.identifier(f"ip:{stored}")
 
 
 def test_exact_identifier_wins_over_an_equivalent_one(client, mocked_responses):
