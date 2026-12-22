@@ -323,3 +323,9 @@ def test_same_value_with_two_types_is_told_apart(client, mocked_responses):
     assert client.resolve.identifier("10.0.0.1") == ID2
     assert client.resolve.identifier("ip:10.0.0.1") == ID2
     assert client.resolve.identifier("dns:10.0.0.1") == ID1
+
+
+@pytest.mark.parametrize("value", ["ｅxample.com", "example。com"])
+def test_unicode_domain_is_mapped_like_the_server(client, mocked_responses, value):
+    add_identifiers(mocked_responses, (ID1, "dns", "example.com"))
+    assert client.resolve.identifier(value) == ID1
