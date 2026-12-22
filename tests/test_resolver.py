@@ -196,3 +196,9 @@ def test_a_name_wins_over_a_uuid_without_hyphens(client, mocked_responses):
 def test_uuid_object_is_accepted(client, mocked_responses, kind):
     assert getattr(client.resolve, kind)(UUID(ID1)) == ID1
     assert len(mocked_responses.calls) == 0
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_empty_value_has_a_clear_message(client, kind):
+    with pytest.raises(AcmeehInvalidArgumentError, match="must not be empty"):
+        getattr(client.resolve, kind)("")

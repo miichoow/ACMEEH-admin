@@ -15,7 +15,7 @@ from uuid import UUID
 import idna
 
 from acmeeh_admin._http import quote_segment
-from acmeeh_admin.exceptions import AcmeehLookupError
+from acmeeh_admin.exceptions import AcmeehInvalidArgumentError, AcmeehLookupError
 
 if TYPE_CHECKING:
     from acmeeh_admin.client import AcmeehAdminClient
@@ -28,6 +28,8 @@ _THUMBPRINT_RE = re.compile(r"[A-Za-z0-9_-]{43}")
 
 def _is_uuid(value: str) -> bool:
     """Tell whether *value* is already an ID; refuse a value that names nothing."""
+    if not value:
+        raise AcmeehInvalidArgumentError("An ID or a name must not be empty.")
     quote_segment(value)
     return _UUID_RE.fullmatch(value) is not None
 
