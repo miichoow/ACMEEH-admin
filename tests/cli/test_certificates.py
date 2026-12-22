@@ -48,6 +48,7 @@ class TestSearch:
             status="active",
             account_id="acc-1",
             serial="XYZ",
+            fingerprint=None,
             expiring_before="2026-06-01",
             limit=5,
             offset=0,
@@ -73,6 +74,29 @@ class TestBulkRevoke:
         "matching_certificates": 3,
         "serial_numbers": ["A", "B", "C"],
     }
+
+    @pytest.mark.parametrize("fmt", ["table", "json"])
+    def test_bulk_revoke_with_failures_exits_1(self, invoke, mock_client, fmt):
+        errors = [{"serial_number": str(n), "error": "CA error"} for n in range(50)]
+        mock_client.certificates.bulk_revoke.side_effect = [
+            {**self.PREVIEW, "matching_certificates": 70},
+            {"revoked": 10, "errors": errors, "total_matched": 70},
+        ]
+        result = invoke(
+            "--format", fmt, "certificates", "bulk-revoke", '{"domain":"a"}', "--yes"
+        )
+        assert result.exit_code == 1
+        assert "60 certificate(s) could not be revoked" in result.stderr
+        assert "CA error" in result.stdout
+
+    def test_bulk_revoke_without_failures_exits_0(self, invoke, mock_client):
+        mock_client.certificates.bulk_revoke.side_effect = [
+            {**self.PREVIEW, "matching_certificates": 2},
+            {"revoked": 2, "errors": [], "total_matched": 2},
+        ]
+        result = invoke("certificates", "bulk-revoke", '{"domain":"a"}', "--yes")
+        assert result.exit_code == 0
+        assert result.stderr == ""
 
     def test_dry_run_only_previews(self, invoke, mock_client):
         mock_client.certificates.bulk_revoke.return_value = self.PREVIEW
@@ -131,15 +155,21 @@ class TestBulkRevoke:
         assert result.exit_code == 0
         mock_client.certificates.bulk_revoke.assert_called_once()
 
-    @pytest.mark.parametrize("filt", ["{}", "[]", '"all"', "42", "null"])
-    def test_empty_or_non_object_filter_is_refused(self, invoke, mock_client, filt):
-        result = invoke("certificates", "bulk-revoke", filt, "--yes")
+    def test_empty_filter_is_refused(self, invoke, mock_client):
+        result = invoke("certificates", "bulk-revoke", "{}", "--yes")
         assert result.exit_code != 0
         assert "non-empty JSON object" in result.output
+        mock_client.certificates.bulk_revoke.assert_not_called()
+
+    @pytest.mark.parametrize("filt", ["[]", '"all"', "42", "null"])
+    def test_non_object_filter_is_refused(self, invoke, mock_client, filt):
+        result = invoke("certificates", "bulk-revoke", filt, "--yes")
+        assert result.exit_code != 0
+        assert "must be a JSON object" in result.output
         mock_client.certificates.bulk_revoke.assert_not_called()
 
     def test_invalid_json_is_refused(self, invoke, mock_client):
         result = invoke("certificates", "bulk-revoke", "{not json", "--yes")
         assert result.exit_code != 0
-        assert "not valid JSON" in result.output
+        assert "invalid JSON" in result.output
         mock_client.certificates.bulk_revoke.assert_not_called()

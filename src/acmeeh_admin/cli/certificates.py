@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
-import json
+import sys
+from typing import Any
 
 import click
 
-from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli._helpers import (
+    get_format,
+    handle_errors,
+    json_object,
+    pass_client,
+)
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
 
@@ -18,12 +24,21 @@ def certificates():
 
 @certificates.command()
 @click.option("--domain", default=None, help="Filter by domain")
-@click.option("--status", default=None, help="Filter by status (active, revoked)")
+@click.option(
+    "--status",
+    type=click.Choice(["active", "revoked", "expired"]),
+    default=None,
+    help="Filter by status",
+)
 @click.option("--account-id", default=None, help="Filter by account ID")
 @click.option("--serial", default=None, help="Filter by serial number")
+@click.option("--fingerprint", default=None, help="Filter by SHA-256 fingerprint (hex)")
 @click.option("--expiring-before", default=None, help="Filter by expiry date")
-@click.option("--limit", type=int, default=None, help="Max results")
+@click.option(
+    "--limit", type=int, default=None, help="Max results (page size with --all)"
+)
 @click.option("--offset", type=int, default=None, help="Offset for pagination")
+@click.option("--all", "fetch_all", is_flag=True, help="Fetch every page")
 @handle_errors
 @pass_client
 @click.pass_context
@@ -34,20 +49,28 @@ def search(
     status: str | None,
     account_id: str | None,
     serial: str | None,
+    fingerprint: str | None,
     expiring_before: str | None,
     limit: int | None,
     offset: int | None,
+    fetch_all: bool,
 ):
     """Search certificates with filters."""
-    data = client.certificates.search(
-        domain=domain,
-        status=status,
-        account_id=account_id,
-        serial=serial,
-        expiring_before=expiring_before,
-        limit=limit,
-        offset=offset,
-    )
+    filters: dict[str, Any] = {
+        "domain": domain,
+        "status": status,
+        "account_id": account_id,
+        "serial": serial,
+        "fingerprint": fingerprint,
+        "expiring_before": expiring_before,
+        "limit": limit,
+    }
+    if fetch_all:
+        if offset is not None:
+            raise click.UsageError("--offset cannot be combined with --all.")
+        data = client.certificates.search_all(**filters)
+    else:
+        data = client.certificates.search(offset=offset, **filters)
     output(
         data,
         get_format(ctx),
@@ -78,7 +101,7 @@ def get_by_fingerprint(ctx, client: AcmeehAdminClient, fingerprint: str):
 
 
 @certificates.command("bulk-revoke")
-@click.argument("filter_json")
+@click.argument("filter_json", callback=json_object)
 @click.option("--reason", type=int, default=None, help="Revocation reason code")
 @click.option("--dry-run", is_flag=True, help="Preview without revoking")
 @click.option("--yes", "-y", is_flag=True, help="Do not ask for confirmation")
@@ -88,7 +111,7 @@ def get_by_fingerprint(ctx, client: AcmeehAdminClient, fingerprint: str):
 def bulk_revoke(
     ctx,
     client: AcmeehAdminClient,
-    filter_json: str,
+    filter_json: dict[str, Any],
     reason: int | None,
     dry_run: bool,
     yes: bool,
@@ -97,19 +120,16 @@ def bulk_revoke(
 
     The filter must not be empty. A dry run is always made first: the number of
     matching certificates is shown and, unless --yes is given, confirmed before
-    anything is revoked.
+    anything is revoked. Exits with code 1 when some of the matching
+    certificates were not revoked.
     """
-    try:
-        filt = json.loads(filter_json)
-    except json.JSONDecodeError as exc:
-        raise click.UsageError(f"FILTER_JSON is not valid JSON: {exc}") from exc
-    if not isinstance(filt, dict) or not filt:
+    if not filter_json:
         raise click.UsageError(
             "FILTER_JSON must be a non-empty JSON object, e.g. "
             '\'{"domain": "example.com"}\''
         )
 
-    preview = client.certificates.bulk_revoke(filt, reason=reason, dry_run=True)
+    preview = client.certificates.bulk_revoke(filter_json, reason=reason, dry_run=True)
     if dry_run:
         output(preview, get_format(ctx))
         return
@@ -121,6 +141,11 @@ def bulk_revoke(
     if not yes:
         click.confirm(f"Revoke {count} certificate(s)?", abort=True)
     data = client.certificates.bulk_revoke(
-        filt, reason=reason, dry_run=False, confirm_count=count
+        filter_json, reason=reason, dry_run=False, confirm_count=count
     )
     output(data, get_format(ctx))
+    if data.get("errors"):
+        # The server lists 50 errors at most: only the counts give the total.
+        failed = data["total_matched"] - data["revoked"]
+        click.echo(f"Error: {failed} certificate(s) could not be revoked.", err=True)
+        sys.exit(1)

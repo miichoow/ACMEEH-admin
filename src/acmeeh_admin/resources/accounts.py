@@ -5,25 +5,26 @@ from __future__ import annotations
 import builtins
 from typing import Any
 
+from acmeeh_admin._http import quote_segment
+from acmeeh_admin._pagination import PaginatedIterator
 from acmeeh_admin.resources._base import BaseResource
 
 
 class AccountsResource(BaseResource):
     """Inspect ACME accounts (read-only)."""
 
-    def list(
-        self,
+    @staticmethod
+    def _params(
         *,
-        status: str | None = None,
-        eab_only: bool | None = None,
-        eab_kid: str | None = None,
-        contact: str | None = None,
-        created_before: str | None = None,
-        created_after: str | None = None,
-        limit: int | None = None,
-        offset: int | None = None,
-    ) -> builtins.list[dict[str, Any]]:
-        """List ACME accounts with optional filters."""
+        status: str | None,
+        eab_only: bool | None,
+        eab_kid: str | None,
+        contact: str | None,
+        created_before: str | None,
+        created_after: str | None,
+        limit: int | None,
+        offset: int | None,
+    ) -> dict[str, Any]:
         params: dict[str, Any] = {}
         if status is not None:
             params["status"] = status
@@ -41,8 +42,57 @@ class AccountsResource(BaseResource):
             params["limit"] = limit
         if offset is not None:
             params["offset"] = offset
+        return params
+
+    def list(
+        self,
+        *,
+        status: str | None = None,
+        eab_only: bool | None = None,
+        eab_kid: str | None = None,
+        contact: str | None = None,
+        created_before: str | None = None,
+        created_after: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """List ACME accounts with optional filters."""
+        params = self._params(
+            status=status,
+            eab_only=eab_only,
+            eab_kid=eab_kid,
+            contact=contact,
+            created_before=created_before,
+            created_after=created_after,
+            limit=limit,
+            offset=offset,
+        )
         return self._http.get("/accounts", params=params).json()
+
+    def list_all(
+        self,
+        *,
+        status: str | None = None,
+        eab_only: bool | None = None,
+        eab_kid: str | None = None,
+        contact: str | None = None,
+        created_before: str | None = None,
+        created_after: str | None = None,
+        limit: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of accounts (``limit`` sets the page size)."""
+        params = self._params(
+            status=status,
+            eab_only=eab_only,
+            eab_kid=eab_kid,
+            contact=contact,
+            created_before=created_before,
+            created_after=created_after,
+            limit=limit,
+            offset=None,
+        )
+        return PaginatedIterator(self._http, "/accounts", params=params).collect()
 
     def get(self, account_id: str) -> dict[str, Any]:
         """Get a single ACME account with contacts, EAB kid, and CSR profile."""
-        return self._http.get(f"/accounts/{account_id}").json()
+        return self._http.get(f"/accounts/{quote_segment(account_id)}").json()

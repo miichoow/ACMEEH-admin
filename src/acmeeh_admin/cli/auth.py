@@ -10,11 +10,16 @@ from acmeeh_admin.cli._helpers import handle_errors, pass_client
 from acmeeh_admin.cli.config import (
     get_api_prefix,
     get_server_url,
+    get_verify_ssl,
     load_config,
     save_config,
 )
 from acmeeh_admin.client import AcmeehAdminClient
-from acmeeh_admin.exceptions import AcmeehAdminError, AcmeehConnectionError
+from acmeeh_admin.exceptions import (
+    AcmeehAdminError,
+    AcmeehAuthenticationError,
+    AcmeehConnectionError,
+)
 
 
 @click.command()
@@ -28,10 +33,14 @@ def login(ctx):
     username = click.prompt("Username")
     password = click.prompt("Password", hide_input=True)
 
-    api_prefix = get_api_prefix(ctx.obj.get("api_prefix"))
+    api_prefix = get_api_prefix(ctx.obj.get("api_prefix"), server_url)
+    # --no-verify-ssl wins; otherwise honour ACMEEH_ADMIN_VERIFY_SSL / the saved config.
+    verify_ssl = get_verify_ssl(
+        False if ctx.obj.get("verify_ssl") is False else None, server_url
+    )
     client = AcmeehAdminClient(
         server_url,
-        verify_ssl=ctx.obj.get("verify_ssl", True),
+        verify_ssl=verify_ssl,
         api_prefix=api_prefix,
     )
 
@@ -48,10 +57,13 @@ def login(ctx):
     cfg["server_url"] = server_url
     cfg["token"] = result["token"]
     cfg["api_prefix"] = api_prefix
-    cfg["verify_ssl"] = ctx.obj.get("verify_ssl", True)
+    cfg["verify_ssl"] = verify_ssl
     save_config(cfg)
 
-    click.echo(f"Logged in as {result.get('user', {}).get('username', username)}")
+    user = result.get("user")
+    if isinstance(user, dict):
+        username = user.get("username", username)
+    click.echo(f"Logged in as {username}")
 
 
 @click.command()
@@ -59,8 +71,25 @@ def login(ctx):
 @pass_client
 def logout(client: AcmeehAdminClient):
     """Revoke the current token and clear saved credentials."""
-    client.logout()
+    if not client.token:
+        click.echo("Not logged in: there is no token to revoke.")
+        return
+    used_token = client.token
+    try:
+        client.logout()
+        message = "Logged out."
+    except AcmeehAuthenticationError as exc:
+        if exc.status_code != 401:
+            raise
+        # The server no longer accepts the token (expired, revoked, or invalidated
+        # by a password change): nothing to revoke, but still drop the local copy.
+        message = f"Token was already invalid on the server ({exc.detail}); cleared local token."
     cfg = load_config()
-    cfg.pop("token", None)
-    save_config(cfg)
-    click.echo("Logged out.")
+    # Another token (--token / ACMEEH_ADMIN_TOKEN) may have been revoked: the
+    # saved one is still valid on the server and must not be forgotten.
+    if cfg.get("token") == used_token:
+        cfg.pop("token", None)
+        save_config(cfg)
+    elif "token" in cfg:
+        message += " The saved token was not the one used, so it was kept."
+    click.echo(message)

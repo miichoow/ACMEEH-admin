@@ -3,14 +3,45 @@
 from __future__ import annotations
 
 import json
+import sys
+import unicodedata
 from typing import Any
 
 import click
 
 
+def escape_unencodable_output() -> None:
+    """Escape the characters that the standard streams cannot encode.
+
+    On Windows, redirected output uses a legacy code page: without this, one
+    character outside of it aborts the command with a ``UnicodeEncodeError``.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        # Keep an error handler chosen by the user with PYTHONIOENCODING.
+        if reconfigure and stream.errors in ("strict", "surrogateescape"):
+            reconfigure(errors="backslashreplace")
+
+
 def format_json(data: Any) -> str:
     """Pretty-print data as JSON."""
     return json.dumps(data, indent=2, default=str)
+
+
+def _display(value: Any) -> str:
+    """Return *value* as text that stays on one line of a table.
+
+    Line breaks and other control characters are shown as escapes: they would
+    split a row, or be interpreted by the terminal.
+    """
+    if value is None:
+        return ""
+    return "".join(
+        ch.encode("unicode_escape").decode("ascii")
+        if unicodedata.category(ch) in ("Cc", "Zl", "Zp")
+        else ch
+        for ch in str(value)
+    )
 
 
 def format_table(
@@ -33,8 +64,7 @@ def format_table(
     for row in rows:
         str_row = {}
         for col in columns:
-            val = row.get(col, "")
-            s = str(val) if val is not None else ""
+            s = _display(row.get(col, ""))
             # Truncate long values for table display
             if len(s) > 60:
                 s = s[:57] + "..."
@@ -70,8 +100,7 @@ def output(
         if fmt == "table":
             max_key = max(len(str(k)) for k in data) if data else 0
             for k, v in data.items():
-                val = str(v) if v is not None else ""
-                click.echo(f"  {str(k).ljust(max_key)}  {val}")
+                click.echo(f"  {str(k).ljust(max_key)}  {_display(v)}")
         else:
             click.echo(format_json(data))
     else:

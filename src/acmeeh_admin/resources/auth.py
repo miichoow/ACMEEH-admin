@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from acmeeh_admin.exceptions import AcmeehAdminError
 from acmeeh_admin.resources._base import BaseResource
 
 
@@ -20,7 +21,15 @@ class AuthResource(BaseResource):
             json={"username": username, "password": password},
         )
         data = resp.json()
-        self._http.token = data.get("token")
+        token = data.get("token") if isinstance(data, dict) else None
+        if not isinstance(token, str) or not token:
+            raise AcmeehAdminError(
+                status_code=resp.status_code,
+                detail="The login response does not contain a token; check the "
+                "server URL and the API prefix",
+                response=resp,
+            )
+        self._http.token = token
         return data
 
     def logout(self) -> dict[str, Any]:

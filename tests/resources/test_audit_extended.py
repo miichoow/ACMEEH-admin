@@ -82,8 +82,6 @@ class TestExportWithFilters:
 class TestListAll:
     @responses.activate
     def test_list_all_single_page(self, client):
-        # PaginatedIterator makes a dummy GET to base_url first
-        responses.add(responses.GET, "https://acme.test/api", json=[])
         responses.add(
             responses.GET,
             f"{ADMIN_PREFIX}/audit-log",
@@ -94,7 +92,6 @@ class TestListAll:
 
     @responses.activate
     def test_list_all_with_limit(self, client):
-        responses.add(responses.GET, "https://acme.test/api", json=[])
         responses.add(
             responses.GET,
             f"{ADMIN_PREFIX}/audit-log",
@@ -102,4 +99,4 @@ class TestListAll:
         )
         result = client.audit.list_all(limit=10)
         assert len(result) == 1
-        assert "limit=10" in responses.calls[1].request.url
+        assert "limit=10" in responses.calls[0].request.url

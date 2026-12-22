@@ -13,6 +13,7 @@ from acmeeh_admin.cli.eab import eab
 from acmeeh_admin.cli.identifiers import identifiers
 from acmeeh_admin.cli.maintenance import maintenance
 from acmeeh_admin.cli.notifications import notifications
+from acmeeh_admin.cli.output import escape_unencodable_output
 from acmeeh_admin.cli.profiles import profiles
 from acmeeh_admin.cli.users import users
 
@@ -38,6 +39,7 @@ from acmeeh_admin.cli.users import users
 @click.pass_context
 def cli(ctx, server, token, fmt, no_verify_ssl, api_prefix):
     """ACMEEH Admin API client."""
+    escape_unencodable_output()
     ctx.ensure_object(dict)
     ctx.obj["server"] = server
     ctx.obj["token"] = token

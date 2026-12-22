@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
-import json
+from typing import Any
 
 import click
 
-from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli._helpers import (
+    get_format,
+    handle_errors,
+    json_object,
+    pass_client,
+)
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
 
@@ -28,17 +33,20 @@ def list_profiles(ctx, client: AcmeehAdminClient):
 
 @profiles.command()
 @click.argument("name")
-@click.argument("profile_data_json")
+@click.argument("profile_data_json", callback=json_object)
 @click.option("--description", default="", help="Profile description")
 @handle_errors
 @pass_client
 @click.pass_context
 def create(
-    ctx, client: AcmeehAdminClient, name: str, profile_data_json: str, description: str
+    ctx,
+    client: AcmeehAdminClient,
+    name: str,
+    profile_data_json: dict[str, Any],
+    description: str,
 ):
     """Create a CSR profile. PROFILE_DATA_JSON is a JSON string."""
-    profile_data = json.loads(profile_data_json)
-    data = client.profiles.create(name, profile_data, description)
+    data = client.profiles.create(name, profile_data_json, description)
     output(data, get_format(ctx))
 
 
@@ -56,8 +64,12 @@ def get(ctx, client: AcmeehAdminClient, profile_id: str):
 @profiles.command()
 @click.argument("profile_id")
 @click.argument("name")
-@click.argument("profile_data_json")
-@click.option("--description", default="", help="Profile description")
+@click.argument("profile_data_json", callback=json_object)
+@click.option(
+    "--description",
+    default=None,
+    help="Profile description (default: keep the current one)",
+)
 @handle_errors
 @pass_client
 @click.pass_context
@@ -66,12 +78,15 @@ def update(
     client: AcmeehAdminClient,
     profile_id: str,
     name: str,
-    profile_data_json: str,
-    description: str,
+    profile_data_json: dict[str, Any],
+    description: str | None,
 ):
-    """Update a CSR profile (full replacement)."""
-    profile_data = json.loads(profile_data_json)
-    data = client.profiles.update(profile_id, name, profile_data, description)
+    """Update a CSR profile (full replacement of name and data)."""
+    if description is None:
+        # The API replaces the whole profile: resend the current description
+        # instead of silently clearing it.
+        description = client.profiles.get(profile_id).get("description") or ""
+    data = client.profiles.update(profile_id, name, profile_data_json, description)
     output(data, get_format(ctx))
 
 
@@ -128,7 +143,7 @@ def unassign_account(client: AcmeehAdminClient, profile_id: str, account_id: str
 def get_for_account(ctx, client: AcmeehAdminClient, account_id: str):
     """Get the CSR profile assigned to an ACME account."""
     data = client.profiles.get_for_account(account_id)
-    if data is None:
+    if data is None and get_format(ctx) != "json":
         click.echo("No profile assigned.")
     else:
         output(data, get_format(ctx))

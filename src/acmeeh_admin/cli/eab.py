@@ -145,4 +145,7 @@ def unassign_profile(ctx, client: AcmeehAdminClient, eab_id: str):
 def get_profile(ctx, client: AcmeehAdminClient, eab_id: str):
     """Get the CSR profile assigned to an EAB credential."""
     data = client.eab.get_csr_profile(eab_id)
-    output(data, get_format(ctx))
+    if data is None and get_format(ctx) != "json":
+        click.echo("No CSR profile assigned.")
+    else:
+        output(data, get_format(ctx))

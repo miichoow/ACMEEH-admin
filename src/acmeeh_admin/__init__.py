@@ -5,13 +5,17 @@ from acmeeh_admin.exceptions import (
     AcmeehAdminError,
     AcmeehAuthenticationError,
     AcmeehConnectionError,
+    AcmeehExportTruncatedWarning,
+    AcmeehInvalidArgumentError,
 )
 
-__version__ = "1.0.1"
+__version__ = "1.1.0"
 __all__ = [
     "AcmeehAdminClient",
     "AcmeehAdminError",
     "AcmeehAuthenticationError",
     "AcmeehConnectionError",
+    "AcmeehExportTruncatedWarning",
+    "AcmeehInvalidArgumentError",
     "__version__",
 ]

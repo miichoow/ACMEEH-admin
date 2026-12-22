@@ -5,6 +5,7 @@ from __future__ import annotations
 import click
 
 from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli.config import load_config, save_config
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
 
@@ -66,6 +67,10 @@ def update(
         kwargs["enabled"] = enabled
     if role is not None:
         kwargs["role"] = role
+    if not kwargs:
+        raise click.UsageError(
+            "Nothing to update: pass --enabled/--disabled and/or --role."
+        )
     data = client.users.update(user_id, **kwargs)
     output(data, get_format(ctx))
 
@@ -96,6 +101,19 @@ def me(ctx, client: AcmeehAdminClient):
 @pass_client
 @click.pass_context
 def reset_password(ctx, client: AcmeehAdminClient):
-    """Reset current user's password."""
+    """Reset current user's password.
+
+    The server invalidates every token of the user, including the saved one:
+    log in again with the new password.
+    """
     data = client.users.reset_password()
     output(data, get_format(ctx))
+    cfg = load_config()
+    if cfg.get("token") and cfg.get("token") == client.token:
+        cfg.pop("token", None)
+        save_config(cfg)
+    click.echo(
+        "Note: all tokens were invalidated by the password change. "
+        "Run 'acmeeh-admin login' with the new password.",
+        err=True,
+    )

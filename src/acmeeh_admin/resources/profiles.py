@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 from typing import Any
 
+from acmeeh_admin._http import quote_segment
 from acmeeh_admin.resources._base import BaseResource
 
 
@@ -34,7 +35,7 @@ class ProfilesResource(BaseResource):
 
     def get(self, profile_id: str) -> dict[str, Any]:
         """Get a specific CSR profile with associated accounts."""
-        return self._http.get(f"/csr-profiles/{profile_id}").json()
+        return self._http.get(f"/csr-profiles/{quote_segment(profile_id)}").json()
 
     def update(
         self,
@@ -45,7 +46,7 @@ class ProfilesResource(BaseResource):
     ) -> dict[str, Any]:
         """Update a CSR profile (full replacement)."""
         return self._http.put(
-            f"/csr-profiles/{profile_id}",
+            f"/csr-profiles/{quote_segment(profile_id)}",
             json={
                 "name": name,
                 "profile_data": profile_data,
@@ -55,12 +56,12 @@ class ProfilesResource(BaseResource):
 
     def delete(self, profile_id: str) -> None:
         """Delete a CSR profile."""
-        self._http.delete(f"/csr-profiles/{profile_id}")
+        self._http.delete(f"/csr-profiles/{quote_segment(profile_id)}")
 
     def validate(self, profile_id: str, csr_b64: str) -> dict[str, Any]:
         """Dry-run validate a CSR against a profile."""
         return self._http.post(
-            f"/csr-profiles/{profile_id}/validate",
+            f"/csr-profiles/{quote_segment(profile_id)}/validate",
             json={"csr": csr_b64},
         ).json()
 
@@ -70,8 +71,8 @@ class ProfilesResource(BaseResource):
         account_id: str,
     ) -> None:
         """Assign a CSR profile to an ACME account."""
-        self._http.put(
-            f"/csr-profiles/{profile_id}/accounts/{account_id}",
+        self._http.link(
+            f"/csr-profiles/{quote_segment(profile_id)}/accounts/{quote_segment(account_id)}",
         )
 
     def unassign_account(
@@ -81,7 +82,7 @@ class ProfilesResource(BaseResource):
     ) -> None:
         """Remove a CSR profile assignment from an account."""
         self._http.delete(
-            f"/csr-profiles/{profile_id}/accounts/{account_id}",
+            f"/csr-profiles/{quote_segment(profile_id)}/accounts/{quote_segment(account_id)}",
         )
 
     def get_for_account(
@@ -90,5 +91,5 @@ class ProfilesResource(BaseResource):
     ) -> dict[str, Any] | None:
         """Get the CSR profile assigned to an ACME account."""
         return self._http.get(
-            f"/accounts/{account_id}/csr-profile",
+            f"/accounts/{quote_segment(account_id)}/csr-profile",
         ).json()

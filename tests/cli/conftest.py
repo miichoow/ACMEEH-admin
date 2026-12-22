@@ -10,6 +10,21 @@ from click.testing import CliRunner
 from acmeeh_admin.cli.main import cli
 
 
+@pytest.fixture(autouse=True)
+def _isolated_config(tmp_path, monkeypatch):
+    """Never read or write the real ~/.acmeeh-admin.json during CLI tests."""
+    monkeypatch.setattr(
+        "acmeeh_admin.cli.config.CONFIG_PATH", tmp_path / ".acmeeh-admin.json"
+    )
+    for var in (
+        "ACMEEH_ADMIN_URL",
+        "ACMEEH_ADMIN_TOKEN",
+        "ACMEEH_ADMIN_VERIFY_SSL",
+        "ACMEEH_ADMIN_API_PREFIX",
+    ):
+        monkeypatch.delenv(var, raising=False)
+
+
 @pytest.fixture
 def runner():
     """Return a Click CLI test runner."""

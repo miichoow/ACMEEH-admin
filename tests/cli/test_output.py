@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from acmeeh_admin.cli.output import format_json, format_table, output
 
 
@@ -68,8 +70,32 @@ class TestFormatTable:
         assert "A" in result
         assert "B" in result
 
+    @pytest.mark.parametrize(
+        ("value", "shown"),
+        [
+            ("a\nb", "a\\nb"),
+            ("a\r\tb", "a\\r\\tb"),
+            ("\x1b[31mred", "\\x1b[31mred"),
+            ("a\u2028b", "a\\u2028b"),
+            ("caf\u00e9 \u65e5", "caf\u00e9 \u65e5"),
+            ("C:\\dir", "C:\\dir"),
+        ],
+    )
+    def test_control_characters_are_escaped(self, value, shown):
+        lines = format_table([{"label": value}]).split("\n")
+        assert len(lines) == 3
+        assert lines[2].rstrip() == shown
+
 
 class TestOutput:
+    def test_control_characters_are_escaped_in_a_record(self, capsys):
+        output({"label": "a\nb"})
+        assert capsys.readouterr().out == "  label  a\\nb\n"
+
+    def test_json_keeps_control_characters(self, capsys):
+        output({"label": "a\nb"}, fmt="json")
+        assert json.loads(capsys.readouterr().out) == {"label": "a\nb"}
+
     def test_json_format(self, capsys):
         output({"key": "val"}, fmt="json")
         captured = capsys.readouterr()

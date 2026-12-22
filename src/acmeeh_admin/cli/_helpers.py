@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import functools
+import json
 import sys
+from typing import Any
 
 import click
 
@@ -17,6 +19,7 @@ from acmeeh_admin.client import AcmeehAdminClient
 from acmeeh_admin.exceptions import (
     AcmeehAdminError,
     AcmeehConnectionError,
+    AcmeehInvalidArgumentError,
 )
 
 
@@ -34,12 +37,14 @@ def pass_client(f):
             )
             sys.exit(1)
 
-        token = get_token(ctx.obj.get("token"))
-        api_prefix = get_api_prefix(ctx.obj.get("api_prefix"))
+        token = get_token(ctx.obj.get("token"), server_url)
+        api_prefix = get_api_prefix(ctx.obj.get("api_prefix"), server_url)
         # Resolve verify_ssl: CLI --no-verify-ssl sets False, else check config/env
         cli_verify = ctx.obj.get("verify_ssl")
         # Only treat as explicit CLI override if --no-verify-ssl was actually passed
-        verify_ssl = get_verify_ssl(cli_verify if cli_verify is False else None)
+        verify_ssl = get_verify_ssl(
+            cli_verify if cli_verify is False else None, server_url
+        )
         client = AcmeehAdminClient(
             server_url,
             token=token,
@@ -64,6 +69,9 @@ def handle_errors(f):
         except AcmeehAdminError as exc:
             click.echo(f"Error [{exc.status_code}]: {exc.detail}", err=True)
             sys.exit(1)
+        except AcmeehInvalidArgumentError as exc:
+            click.echo(f"Error: {exc}", err=True)
+            sys.exit(1)
 
     return wrapper
 
@@ -71,3 +79,18 @@ def handle_errors(f):
 def get_format(ctx: click.Context) -> str:
     """Get the output format from the root context."""
     return ctx.obj.get("format", "table")
+
+
+def json_object(
+    ctx: click.Context,
+    param: click.Parameter,
+    value: str,
+) -> dict[str, Any]:
+    """Click callback: parse an argument as a JSON object or fail with a usage error."""
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError as exc:
+        raise click.BadParameter(f"invalid JSON ({exc})", ctx=ctx, param=param) from exc
+    if not isinstance(parsed, dict):
+        raise click.BadParameter("must be a JSON object", ctx=ctx, param=param)
+    return parsed

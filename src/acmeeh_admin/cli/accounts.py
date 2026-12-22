@@ -34,6 +34,7 @@ def accounts():
 )
 @click.option("--limit", type=int, default=None, help="Max results per page")
 @click.option("--offset", type=int, default=None, help="Offset for pagination")
+@click.option("--all", "fetch_all", is_flag=True, help="Fetch every page")
 @handle_errors
 @pass_client
 @click.pass_context
@@ -48,18 +49,32 @@ def list_accounts(
     created_after: str | None,
     limit: int | None,
     offset: int | None,
+    fetch_all: bool,
 ):
     """List ACME accounts."""
-    data = client.accounts.list(
-        status=status,
-        eab_only=eab_only or None,
-        eab_kid=eab_kid,
-        contact=contact,
-        created_before=created_before,
-        created_after=created_after,
-        limit=limit,
-        offset=offset,
-    )
+    if fetch_all:
+        if offset is not None:
+            raise click.UsageError("--offset cannot be combined with --all.")
+        data = client.accounts.list_all(
+            status=status,
+            eab_only=eab_only or None,
+            eab_kid=eab_kid,
+            contact=contact,
+            created_before=created_before,
+            created_after=created_after,
+            limit=limit,
+        )
+    else:
+        data = client.accounts.list(
+            status=status,
+            eab_only=eab_only or None,
+            eab_kid=eab_kid,
+            contact=contact,
+            created_before=created_before,
+            created_after=created_after,
+            limit=limit,
+            offset=offset,
+        )
     output(
         data,
         get_format(ctx),

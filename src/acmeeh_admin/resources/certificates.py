@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from acmeeh_admin._http import quote_segment
+from acmeeh_admin._pagination import PaginatedIterator
 from acmeeh_admin.resources._base import BaseResource
 
 
@@ -19,14 +21,22 @@ class CertificatesResource(BaseResource):
         params = {k: v for k, v in filters.items() if v is not None}
         return self._http.get("/certificates", params=params).json()
 
+    def search_all(self, **filters: Any) -> list[dict[str, Any]]:
+        """Search certificates and follow ``Link`` headers to collect every page.
+
+        Accepts the same filters as :meth:`search`; ``limit`` sets the page size.
+        """
+        params = {k: v for k, v in filters.items() if v is not None}
+        return PaginatedIterator(self._http, "/certificates", params=params).collect()
+
     def get_by_serial(self, serial: str) -> dict[str, Any]:
         """Get a certificate by serial number."""
-        return self._http.get(f"/certificates/{serial}").json()
+        return self._http.get(f"/certificates/{quote_segment(serial)}").json()
 
     def get_by_fingerprint(self, fingerprint: str) -> dict[str, Any]:
         """Get a certificate by SHA-256 fingerprint (hex)."""
         return self._http.get(
-            f"/certificates/by-fingerprint/{fingerprint}",
+            f"/certificates/by-fingerprint/{quote_segment(fingerprint)}",
         ).json()
 
     def bulk_revoke(
@@ -44,8 +54,9 @@ class CertificatesResource(BaseResource):
                 unknown keys.
             reason: RFC 5280 revocation reason code.
             dry_run: If True, return matching count without revoking.
-            confirm_count: Number of matching certificates; the server requires it when
-                a large number of certificates would be revoked.
+            confirm_count: Number of matching certificates, required by the
+                server when more than 100 certificates match (run with
+                ``dry_run=True`` first to obtain it).
         """
         body: dict[str, Any] = {"filter": filter, "dry_run": dry_run}
         if reason is not None:
