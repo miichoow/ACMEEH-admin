@@ -309,3 +309,10 @@ def test_other_errors_while_reading_accounts_are_raised(client, mocked_responses
     )
     with pytest.raises(AcmeehAdminError, match="down"):
         client.resolve.account(THUMBPRINT)
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_uppercase_uuid_is_an_id(client, mocked_responses, kind):
+    value = "ABCDEF12-ABCD-4ABC-8ABC-ABCDEF123456"
+    assert getattr(client.resolve, kind)(value) == value
+    assert len(mocked_responses.calls) == 0
