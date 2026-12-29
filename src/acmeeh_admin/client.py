@@ -14,6 +14,7 @@ from acmeeh_admin.resources.certificates import CertificatesResource
 from acmeeh_admin.resources.crl import CrlResource
 from acmeeh_admin.resources.eab import EabResource
 from acmeeh_admin.resources.identifiers import IdentifiersResource
+from acmeeh_admin.resources.lockouts import LockoutsResource
 from acmeeh_admin.resources.maintenance import MaintenanceResource
 from acmeeh_admin.resources.notifications import NotificationsResource
 from acmeeh_admin.resources.orders import OrdersResource
@@ -55,6 +56,7 @@ class AcmeehAdminClient:
         )
         self._auth = AuthResource(self._http)
         self.users = UsersResource(self._http)
+        self.lockouts = LockoutsResource(self._http)
         self.accounts = AccountsResource(self._http)
         self.orders = OrdersResource(self._http)
         self.audit = AuditResource(self._http)

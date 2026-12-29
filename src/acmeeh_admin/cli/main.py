@@ -14,6 +14,7 @@ from acmeeh_admin.cli.certificates import certificates
 from acmeeh_admin.cli.crl import crl
 from acmeeh_admin.cli.eab import eab
 from acmeeh_admin.cli.identifiers import identifiers
+from acmeeh_admin.cli.lockouts import lockouts
 from acmeeh_admin.cli.maintenance import maintenance
 from acmeeh_admin.cli.notifications import notifications
 from acmeeh_admin.cli.orders import orders
@@ -72,6 +73,7 @@ cli.add_command(logout)
 
 # Subgroups
 cli.add_command(users)
+cli.add_command(lockouts)
 cli.add_command(accounts)
 cli.add_command(orders)
 cli.add_command(audit)

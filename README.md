@@ -160,6 +160,15 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `me() -> dict`                                    | Get the current (authenticated) user's profile.                        |
 | `reset_password() -> dict`                        | Reset the current user's password. Response includes the new password. |
 
+#### `client.lockouts` (Login Lockouts)
+
+| Method | Description |
+|--------|-------------|
+| `list() -> list[dict]` | List the admin logins blocked after too many failures: `key` and `remaining_seconds`. |
+| `clear(key) -> None` | Lift a lockout before it runs out. `key` is `<IP address>:<username>`, as listed. |
+
+> Needs an ACMEEH server newer than 2.4.3.
+
 #### `client.accounts` — ACME Accounts
 
 | Method                                                                                                                              | Description                                                                                                            |
@@ -514,6 +523,15 @@ acmeeh-admin users me                            # Current user's profile
 acmeeh-admin users reset-password                # Reset current user's password (invalidates all your tokens: log in again)
 ```
 
+#### `lockouts` (Login Lockouts)
+
+```bash
+acmeeh-admin lockouts list                       # Admin logins blocked after too many failures
+acmeeh-admin lockouts clear 192.0.2.10:jdoe      # Let that user try again at once from that address
+```
+
+> Needs an ACMEEH server newer than 2.4.3.
+
 #### `accounts` — ACME Accounts
 
 ```bash
@@ -719,6 +737,7 @@ Mutation commands (create, update, delete, assign, etc.) print specific messages
 | `login`                           | `Logged in as <username>`                               |
 | `logout`                          | `Logged out.` (the saved token is only removed when it is the one that was revoked) |
 | `users delete`                    | `User deleted.`                                         |
+| `lockouts clear`                  | `Lockout lifted.`                                       |
 | `identifiers delete`              | `Identifier deleted.`                                   |
 | `identifiers add-account`         | `Account associated.`                                   |
 | `identifiers remove-account`      | `Account removed.`                                      |
@@ -1030,6 +1049,7 @@ acmeeh_admin/
     _base.py             # BaseResource — shared base for all resource classes
     auth.py              # AuthResource — login/logout
     users.py             # UsersResource — admin user CRUD
+    lockouts.py          # LockoutsResource, admin login lockouts
     accounts.py          # AccountsResource — ACME accounts
     orders.py            # OrdersResource, ACME orders
     audit.py             # AuditResource — audit log queries and export
@@ -1049,6 +1069,7 @@ acmeeh_admin/
     _helpers.py          # pass_client, handle_errors decorators
     auth.py              # login/logout commands
     users.py             # users command group
+    lockouts.py          # lockouts command group
     accounts.py          # accounts command group
     orders.py            # orders command group
     audit.py             # audit command group
@@ -1094,6 +1115,13 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | DELETE | `/users/{id}`        | `client.users.delete()`        | `users delete`               |
 | GET    | `/me`                | `client.users.me()`            | `users me`                   |
 | POST   | `/me/reset-password` | `client.users.reset_password()`| `users reset-password`       |
+
+### Login Lockouts
+
+| Method | Path                    | Library Method            | CLI Command      |
+|--------|-------------------------|---------------------------|------------------|
+| GET    | `/login-lockouts`       | `client.lockouts.list()`  | `lockouts list`  |
+| DELETE | `/login-lockouts/{key}` | `client.lockouts.clear()` | `lockouts clear` |
 
 ### ACME Accounts
 
@@ -1235,6 +1263,7 @@ tests/
   resources/
     test_auth.py                # Login/logout token handling
     test_users.py               # Admin user CRUD
+    test_lockouts.py            # Admin login lockouts
     test_accounts.py            # ACME account list and get
     test_orders.py              # ACME order list and get
     test_audit.py               # Audit log listing and export
@@ -1258,6 +1287,7 @@ tests/
     test_output.py              # Table and JSON formatting
     test_auth.py                # login/logout commands
     test_users.py               # users command group
+    test_lockouts.py            # lockouts command group
     test_accounts.py            # accounts command group
     test_orders.py              # orders command group
     test_audit.py               # audit command group

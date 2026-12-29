@@ -25,6 +25,7 @@ class TestCliGroup:
             "login",
             "logout",
             "users",
+            "lockouts",
             "accounts",
             "orders",
             "audit",
