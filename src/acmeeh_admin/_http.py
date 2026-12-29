@@ -15,6 +15,12 @@ from acmeeh_admin.exceptions import (
 )
 
 
+# Read timeout of the requests during which the server waits for its CA or its mail
+# server.  Its own limit is 30 seconds by default: a client that gives up at the
+# same time never sees the reason of the failure.
+SLOW_REQUEST_TIMEOUT = 120
+
+
 def quote_segment(value: Any) -> str:
     """Return *value* as a single, percent-encoded URL path segment.
 
@@ -181,11 +187,14 @@ class HttpSession:
         stream: bool = False,
         expect_body: bool = True,
         media_type: str | None = None,
+        slow: bool = False,
     ) -> requests.Response:
         """Send a request to an absolute *url*, mapping transport errors and HTTP errors.
 
-        The answer must be JSON, or *media_type* when it is given.
+        The answer must be JSON, or *media_type* when it is given.  Set *slow* when
+        the server has to wait for another one before it answers.
         """
+        read_timeout = max(self.timeout, SLOW_REQUEST_TIMEOUT) if slow else self.timeout
         headers = self._headers()
         if media_type is not None:
             headers["Accept"] = f"{media_type}, application/json"
@@ -197,13 +206,14 @@ class HttpSession:
                 json=json,
                 params=params,
                 verify=self.verify,
-                timeout=self.timeout,
+                timeout=(self.timeout, read_timeout),
                 stream=stream,
             )
         except requests.Timeout as exc:
             # Checked first: ConnectTimeout is both a Timeout and a ConnectionError.
+            connecting = isinstance(exc, requests.ConnectTimeout)
             raise AcmeehConnectionError(
-                f"Request timed out after {self.timeout}s",
+                f"Request timed out after {self.timeout if connecting else read_timeout}s",
             ) from exc
         except (requests.RequestException, ConnectionError, ValueError) as exc:
             # ValueError: a malformed URL that requests does not wrap itself.
@@ -293,8 +303,9 @@ class HttpSession:
         path: str,
         *,
         json: Any = None,
+        slow: bool = False,
     ) -> requests.Response:
-        return self.request("POST", path, json=json)
+        return self._send("POST", self._url(path), json=json, slow=slow)
 
     def put(self, path: str, *, json: Any = None) -> requests.Response:
         return self.request("PUT", path, json=json)

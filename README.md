@@ -136,6 +136,8 @@ AcmeehAdminClient(
 )
 ```
 
+`ca.test_sign()`, `notifications.retry()` and `notifications.retry_one()` wait at least 120 seconds for the answer, because the server itself waits for the CA or the mail server.
+
 ### Authentication
 
 | Method                             | Description                                                                                                   |

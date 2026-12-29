@@ -48,7 +48,7 @@ class NotificationsResource(BaseResource):
 
     def retry(self) -> dict[str, Any]:
         """Retry failed notifications. Returns {"retried": count}."""
-        return self._http.post("/notifications/retry").json()
+        return self._http.post("/notifications/retry", slow=True).json()
 
     def retry_one(self, notification_id: str) -> dict[str, Any]:
         """Send one failed notification again and return it.
@@ -56,7 +56,7 @@ class NotificationsResource(BaseResource):
         Its ``status`` is ``sent``, or ``failed`` if the mail server refused it again.
         """
         return self._http.post(
-            f"/notifications/{quote_segment(notification_id)}/retry"
+            f"/notifications/{quote_segment(notification_id)}/retry", slow=True
         ).json()
 
     def purge(self, days: int = 30) -> dict[str, Any]:
