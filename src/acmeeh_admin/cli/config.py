@@ -36,9 +36,14 @@ def save_config(data: dict) -> None:
     """Save the CLI config file."""
     # The file holds a bearer token: create it readable by the owner only,
     # and tighten a pre-existing file that was created with looser permissions.
-    fd = os.open(CONFIG_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        f.write(json.dumps(data, indent=2) + "\n")
+    try:
+        fd = os.open(CONFIG_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(json.dumps(data, indent=2) + "\n")
+    except OSError as exc:
+        raise click.ClickException(
+            f"Cannot write the config file {CONFIG_PATH} ({exc.strerror})."
+        ) from exc
     with contextlib.suppress(OSError):  # no-op / unsupported on some platforms
         os.chmod(CONFIG_PATH, 0o600)
 

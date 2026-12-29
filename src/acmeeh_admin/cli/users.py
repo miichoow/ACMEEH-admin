@@ -16,11 +16,17 @@ from acmeeh_admin.client import AcmeehAdminClient
 
 
 def _forget_saved_token(client: AcmeehAdminClient) -> None:
-    """Remove the saved token if it is the one *client* uses."""
-    cfg = load_config()
-    if cfg.get("token") and cfg.get("token") == client.token:
-        cfg.pop("token", None)
-        save_config(cfg)
+    """Remove the saved token if it is the one *client* uses.
+
+    The server refuses it already, so failing to remove it is not an error.
+    """
+    try:
+        cfg = load_config()
+        if cfg.get("token") and cfg.get("token") == client.token:
+            cfg.pop("token", None)
+            save_config(cfg)
+    except click.ClickException as exc:
+        click.echo(f"Warning: {exc.format_message()}", err=True)
 
 
 @click.group()
