@@ -88,6 +88,7 @@ class TestResourcesQuoteIdentifiers:
             lambda c: c.users.update("", enabled=True),
             lambda c: c.users.delete("."),
             lambda c: c.accounts.get(".."),
+            lambda c: c.orders.get(".."),
             lambda c: c.eab.get(".."),
             lambda c: c.eab.add_identifier("..", "x"),
             lambda c: c.eab.unassign_csr_profile("x", ".."),

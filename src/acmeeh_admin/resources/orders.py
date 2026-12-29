@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 from typing import Any
 
+from acmeeh_admin._http import quote_segment
 from acmeeh_admin._pagination import PaginatedIterator
 from acmeeh_admin.resources._base import BaseResource
 
@@ -64,3 +65,7 @@ class OrdersResource(BaseResource):
         return PaginatedIterator(
             self._http, "/orders", params=params, by_offset=True
         ).collect()
+
+    def get(self, order_id: str) -> dict[str, Any]:
+        """Get an order with its authorizations, challenges and validation errors."""
+        return self._http.get(f"/orders/{quote_segment(order_id)}").json()

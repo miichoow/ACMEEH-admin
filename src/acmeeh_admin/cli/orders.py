@@ -7,7 +7,7 @@ from typing import Any
 import click
 
 from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
-from acmeeh_admin.cli.output import output
+from acmeeh_admin.cli.output import display, output
 from acmeeh_admin.client import AcmeehAdminClient
 
 
@@ -83,3 +83,45 @@ def list_orders(
         fmt,
         columns=["id", "status", "identifiers", "created_at", "account_id"],
     )
+
+
+@orders.command()
+@click.argument("order_id", metavar="ORDER")
+@handle_errors
+@pass_client
+@click.pass_context
+def get(ctx, client: AcmeehAdminClient, order_id: str):
+    """Show an order, its challenges and why they failed."""
+    data = client.orders.get(order_id)
+    fmt = get_format(ctx)
+    if fmt != "table":
+        output(data, fmt)
+        return
+
+    order = {k: v for k, v in data.items() if k != "authorizations"}
+    output({**order, "identifiers": _names(order)}, fmt)
+    rows, errors = [], []
+    for authz in data["authorizations"]:
+        name = authz["identifier"]["value"]
+        if authz["wildcard"] and not name.startswith("*."):
+            name = f"*.{name}"
+        for challenge in authz["challenges"]:
+            rows.append(
+                {
+                    "identifier": name,
+                    "authorization": authz["status"],
+                    "challenge": challenge["type"],
+                    "status": challenge["status"],
+                    "retries": challenge["retry_count"],
+                    "updated_at": challenge["updated_at"],
+                }
+            )
+            if error := challenge["error"]:
+                reason = error.get("detail") or error.get("type") or error
+                errors.append(f"  {name} ({challenge['type']}): {display(reason)}")
+    click.echo()
+    output(rows, fmt)
+    if errors:
+        # Below the table, which would cut them.
+        click.echo("\nValidation errors:")
+        click.echo("\n".join(errors))

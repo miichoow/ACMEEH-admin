@@ -177,6 +177,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 |--------|-------------|
 | `list(*, status, account_id, domain, created_before, created_after, limit, offset) -> list[dict]` | List ACME orders, newest first. `status` is one of `pending`, `ready`, `processing`, `valid`, `invalid`. `domain` matches one identifier of the order exactly. Dates are ISO 8601. |
 | `list_all(*, status, account_id, domain, created_before, created_after, limit) -> list[dict]` | Fetch every page of orders (`limit` sets the page size). |
+| `get(order_id) -> dict` | Get one order with its `authorizations`, their `challenges` and the `error` of each failed validation. |
 
 > Needs an ACMEEH server newer than 2.4.3.
 
@@ -518,6 +519,7 @@ acmeeh-admin orders list --domain www.example.com         # Orders that contain 
 acmeeh-admin orders list --account-id <ACCOUNT>           # Orders of one account
 acmeeh-admin orders list --limit 50 --offset 50           # Paginate results
 acmeeh-admin orders list --all                            # Every page
+acmeeh-admin orders get <ORDER>                           # Challenges of an order and why they failed
 ```
 
 > The `orders` commands need an ACMEEH server newer than 2.4.3.
@@ -864,6 +866,31 @@ Revoke 3 certificate(s)? [y/N]: y
   total_matched  3
 ```
 
+#### Finding Out Why a Client Gets No Certificate
+
+```bash
+# Orders that failed since yesterday
+$ acmeeh-admin orders list --status invalid --created-after 2026-12-28
+ID                                    STATUS   IDENTIFIERS      CREATED_AT                 ACCOUNT_ID
+------------------------------------  -------  ---------------  -------------------------  ------------------------------------
+220e8400-e29b-41d4-a716-446655440070  invalid  www.example.com  2026-12-28T09:00:00+00:00  dd0e8400-e29b-41d4-a716-446655440030
+
+# The reason (order fields shortened here)
+$ acmeeh-admin orders get 220e8400-e29b-41d4-a716-446655440070
+  id           220e8400-e29b-41d4-a716-446655440070
+  identifiers  www.example.com
+  status       invalid
+
+IDENTIFIER       AUTHORIZATION  CHALLENGE  STATUS   RETRIES  UPDATED_AT
+---------------  -------------  ---------  -------  -------  -------------------------
+www.example.com  invalid        http-01    invalid  3        2026-12-28T09:01:12+00:00
+
+Validation errors:
+  www.example.com (http-01): Connection refused
+```
+
+An `invalid` order is final: once the cause is fixed, the client has to create a new one.
+
 #### Audit Log Review
 
 ```bash
@@ -1036,6 +1063,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 |--------|----------------|--------------------------|---------------------|
 | GET    | `/orders`      | `client.orders.list()`   | `orders list`       |
 | GET    | `/orders` (all) | `client.orders.list_all()` | `orders list --all` |
+| GET    | `/orders/{id}` | `client.orders.get()`    | `orders get`        |
 
 ### Audit Log
 

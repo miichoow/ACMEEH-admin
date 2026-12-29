@@ -28,7 +28,7 @@ def format_json(data: Any) -> str:
     return json.dumps(data, indent=2, default=str)
 
 
-def _display(value: Any) -> str:
+def display(value: Any) -> str:
     """Return *value* as text that stays on one line of a table.
 
     Line breaks and other control characters are shown as escapes: they would
@@ -64,7 +64,7 @@ def format_table(
     for row in rows:
         str_row = {}
         for col in columns:
-            s = _display(row.get(col, ""))
+            s = display(row.get(col, ""))
             # Truncate long values for table display
             if len(s) > 60:
                 s = s[:57] + "..."
@@ -100,7 +100,7 @@ def output(
         if fmt == "table":
             max_key = max(len(str(k)) for k in data) if data else 0
             for k, v in data.items():
-                click.echo(f"  {str(k).ljust(max_key)}  {_display(v)}")
+                click.echo(f"  {str(k).ljust(max_key)}  {display(v)}")
         else:
             click.echo(format_json(data))
     else:

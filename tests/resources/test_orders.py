@@ -57,3 +57,9 @@ def test_list_all_follows_the_pages_with_the_filters(client, mocked_responses):
     )
     found = client.orders.list_all(status="invalid", limit=1)
     assert [o["id"] for o in found] == ["o1", "o2"]
+
+
+def test_get(client, mocked_responses):
+    order = {"id": "o1", "authorizations": []}
+    mocked_responses.add(responses.GET, f"{URL}/o1", json=order)
+    assert client.orders.get("o1") == order
