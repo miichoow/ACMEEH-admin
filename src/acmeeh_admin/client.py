@@ -9,6 +9,7 @@ from acmeeh_admin._resolver import Resolver
 from acmeeh_admin.resources.accounts import AccountsResource
 from acmeeh_admin.resources.audit import AuditResource
 from acmeeh_admin.resources.auth import AuthResource
+from acmeeh_admin.resources.ca import CaResource
 from acmeeh_admin.resources.certificates import CertificatesResource
 from acmeeh_admin.resources.crl import CrlResource
 from acmeeh_admin.resources.eab import EabResource
@@ -64,6 +65,7 @@ class AcmeehAdminClient:
         self.notifications = NotificationsResource(self._http)
         self.crl = CrlResource(self._http)
         self.maintenance = MaintenanceResource(self._http)
+        self.ca = CaResource(self._http)
         self.system = SystemResource(self._http)
         self.resolve = Resolver(self)
 

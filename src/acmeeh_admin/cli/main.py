@@ -9,6 +9,7 @@ import click
 from acmeeh_admin.cli.accounts import accounts
 from acmeeh_admin.cli.audit import audit
 from acmeeh_admin.cli.auth import login, logout
+from acmeeh_admin.cli.ca import ca
 from acmeeh_admin.cli.certificates import certificates
 from acmeeh_admin.cli.crl import crl
 from acmeeh_admin.cli.eab import eab
@@ -81,6 +82,7 @@ cli.add_command(certificates)
 cli.add_command(notifications)
 cli.add_command(crl)
 cli.add_command(maintenance)
+cli.add_command(ca)
 cli.add_command(system)
 
 

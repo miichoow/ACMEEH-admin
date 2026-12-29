@@ -271,6 +271,14 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get_status() -> dict`        | Get current maintenance mode status.                   |
 | `set_status(enabled) -> dict` | Enable (`True`) or disable (`False`) maintenance mode. |
 
+#### `client.ca` (Certificate Authority)
+
+| Method | Description |
+|--------|-------------|
+| `test_sign() -> dict` | Have the CA sign a throwaway certificate, to check that issuance works. Raises `AcmeehAdminError` with status 502 when the CA fails. |
+
+> Needs an ACMEEH server newer than 2.4.3. Each call issues a real one-day certificate, which ACMEEH does not store and which may count against a quota of the CA.
+
 #### `client.system` (Statistics and Server State)
 
 | Method | Description |
@@ -655,6 +663,15 @@ acmeeh-admin maintenance set on                  # Enable maintenance mode
 acmeeh-admin maintenance set off                 # Disable maintenance mode
 ```
 
+#### `ca` (Certificate Authority)
+
+```bash
+acmeeh-admin ca test-sign                        # Check that the CA can sign (with confirmation)
+acmeeh-admin ca test-sign --yes                  # Without confirmation (scripting)
+```
+
+> Needs an ACMEEH server newer than 2.4.3. Each run issues a real one-day certificate that ACMEEH does not store. The command exits with code 1 when the CA fails.
+
 #### `system` (Statistics and Server State)
 
 ```bash
@@ -1023,6 +1040,7 @@ acmeeh_admin/
     notifications.py     # NotificationsResource — notification management
     crl.py               # CrlResource — CRL status and rebuild
     maintenance.py       # MaintenanceResource — maintenance mode toggle
+    ca.py                # CaResource, CA test signing
     system.py            # SystemResource, statistics and server state
   cli/
     main.py              # CLI entry point (click group)
@@ -1041,6 +1059,7 @@ acmeeh_admin/
     notifications.py     # notifications command group
     crl.py               # crl command group
     maintenance.py       # maintenance command group
+    ca.py                # ca command group
     system.py            # system command group
 ```
 
@@ -1177,6 +1196,12 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/maintenance`   | `client.maintenance.get_status()`    | `maintenance status` |
 | POST   | `/maintenance`   | `client.maintenance.set_status()`    | `maintenance set`    |
 
+### Certificate Authority
+
+| Method | Path            | Library Method          | CLI Command    |
+|--------|-----------------|-------------------------|----------------|
+| POST   | `/ca/test-sign` | `client.ca.test_sign()` | `ca test-sign` |
+
 ### System
 
 | Method | Path             | Library Method                | CLI Command      |
@@ -1223,6 +1248,7 @@ tests/
     test_notifications_extended.py # Notification filter edge cases
     test_crl.py                 # CRL status and rebuild
     test_maintenance.py         # Maintenance mode toggle
+    test_ca.py                  # CA test signing
     test_system.py              # Statistics and server state
   cli/
     conftest.py                 # CLI test fixtures (Click CliRunner)
@@ -1242,6 +1268,7 @@ tests/
     test_notifications.py       # notifications command group
     test_crl.py                 # crl command group
     test_maintenance.py         # maintenance command group
+    test_ca.py                  # ca command group
     test_system.py              # system command group
 ```
 
