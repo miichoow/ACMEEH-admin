@@ -23,3 +23,14 @@ def stats(ctx, client: AcmeehAdminClient):
     data = client.system.get_stats()
     fmt = get_format(ctx)
     output(flatten(data) if fmt == "table" else data, fmt)
+
+
+@system.command()
+@handle_errors
+@pass_client
+@click.pass_context
+def status(ctx, client: AcmeehAdminClient):
+    """Show the version and internal state of the process that answers."""
+    data = client.system.get_status()
+    fmt = get_format(ctx)
+    output(flatten(data) if fmt == "table" else data, fmt)

@@ -276,6 +276,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method | Description |
 |--------|-------------|
 | `get_stats() -> dict` | Count the accounts, orders and certificates by state. |
+| `get_status() -> dict` | Get the version and the state of the CA circuit breaker, database pool and workers. Describes the one server process that answers, named by `hostname` and `pid`. |
 
 > Needs an ACMEEH server newer than 2.4.3.
 
@@ -658,6 +659,7 @@ acmeeh-admin maintenance set off                 # Disable maintenance mode
 
 ```bash
 acmeeh-admin system stats                        # Accounts, orders and certificates by state
+acmeeh-admin system status                       # Version, circuit breaker, database pool and workers of the process that answers
 ```
 
 > The `system` commands need an ACMEEH server newer than 2.4.3.
@@ -1180,6 +1182,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | Method | Path             | Library Method                | CLI Command      |
 |--------|------------------|-------------------------------|------------------|
 | GET    | `/stats`         | `client.system.get_stats()`   | `system stats`   |
+| GET    | `/system/status` | `client.system.get_status()`  | `system status`  |
 
 ---
 

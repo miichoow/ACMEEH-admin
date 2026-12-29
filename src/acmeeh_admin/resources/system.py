@@ -13,3 +13,10 @@ class SystemResource(BaseResource):
     def get_stats(self) -> dict[str, Any]:
         """Count the accounts, orders and certificates by state."""
         return self._http.get("/stats").json()
+
+    def get_status(self) -> dict[str, Any]:
+        """Get the version, circuit breaker, database pool and worker states.
+
+        The answer describes the one server process that handled the request.
+        """
+        return self._http.get("/system/status").json()
