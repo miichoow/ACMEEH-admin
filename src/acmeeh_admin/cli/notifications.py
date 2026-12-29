@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import click
 
 from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
@@ -50,13 +52,23 @@ def list_notifications(
 
 
 @notifications.command()
+@click.argument("notification_id", metavar="[NOTIFICATION]", required=False)
 @handle_errors
 @pass_client
 @click.pass_context
-def retry(ctx, client: AcmeehAdminClient):
-    """Retry failed notifications."""
-    data = client.notifications.retry()
+def retry(ctx, client: AcmeehAdminClient, notification_id: str | None):
+    """Retry one failed notification, or all of them when none is given.
+
+    With NOTIFICATION, exits with code 1 when it could not be sent.
+    """
+    if notification_id is None:
+        output(client.notifications.retry(), get_format(ctx))
+        return
+    data = client.notifications.retry_one(notification_id)
     output(data, get_format(ctx))
+    if data["status"] != "sent":
+        click.echo("Error: the notification could not be sent.", err=True)
+        sys.exit(1)
 
 
 @notifications.command()

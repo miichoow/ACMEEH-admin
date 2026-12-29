@@ -5,6 +5,7 @@ from __future__ import annotations
 import builtins
 from typing import Any
 
+from acmeeh_admin._http import quote_segment
 from acmeeh_admin._pagination import PaginatedIterator
 from acmeeh_admin.resources._base import BaseResource
 
@@ -48,6 +49,15 @@ class NotificationsResource(BaseResource):
     def retry(self) -> dict[str, Any]:
         """Retry failed notifications. Returns {"retried": count}."""
         return self._http.post("/notifications/retry").json()
+
+    def retry_one(self, notification_id: str) -> dict[str, Any]:
+        """Send one failed notification again and return it.
+
+        Its ``status`` is ``sent``, or ``failed`` if the mail server refused it again.
+        """
+        return self._http.post(
+            f"/notifications/{quote_segment(notification_id)}/retry"
+        ).json()
 
     def purge(self, days: int = 30) -> dict[str, Any]:
         """Purge old sent notifications. Returns {"purged": count}."""

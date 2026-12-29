@@ -266,6 +266,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list(*, status, limit, offset) -> list[dict]` | List notifications with optional filters. All parameters are optional. |
 | `list_all(*, status, limit) -> list[dict]`     | Fetch every page of notifications (`limit` sets the page size). |
 | `retry() -> dict`                              | Retry all failed notifications. Returns `{"retried": count}`.         |
+| `retry_one(notification_id) -> dict` | Send one failed notification again and return it: `status` is `sent`, or `failed` if it failed again. Needs an ACMEEH server newer than 2.4.3. |
 | `purge(days=30) -> dict`                       | Purge sent notifications older than `days` days. Returns `{"purged": count}`. |
 
 #### `client.crl` — CRL Management
@@ -665,7 +666,8 @@ acmeeh-admin notifications list                          # List all notification
 acmeeh-admin notifications list --status failed           # Filter by status
 acmeeh-admin notifications list --limit 20 --offset 40    # Paginate results
 acmeeh-admin notifications list --all                    # Every page
-acmeeh-admin notifications retry                          # Retry failed notifications
+acmeeh-admin notifications retry                          # Retry all failed notifications
+acmeeh-admin notifications retry <NOTIFICATION>           # Retry a single one (server newer than 2.4.3)
 acmeeh-admin notifications purge                          # Purge sent notifications (30 days)
 acmeeh-admin notifications purge --days 7                 # Purge older than 7 days
 ```
@@ -763,7 +765,7 @@ Commands that return structured data (`create`, `get`, `list`, `search`, `me`, `
 | Code | Meaning |
 |------|---------|
 | `0`  | Success |
-| `1`  | Error — API error, connection failure, certificates that `bulk-revoke` could not revoke (listed under `errors`), unreadable config file, or missing configuration |
+| `1`  | Error — API error, connection failure, certificates that `bulk-revoke` could not revoke (listed under `errors`), a notification that `notifications retry <NOTIFICATION>` could not send, unreadable config file, or missing configuration |
 | `2`  | Usage error — invalid option or argument (for example an unknown `--status`, invalid JSON for `FILTER_JSON`, or `users update` with nothing to update) |
 
 All API errors and connection failures are caught by the `handle_errors` decorator and printed to stderr before exiting with code 1. Missing server URL also exits with code 1.
@@ -1214,6 +1216,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 |--------|--------------------------|-------------------------------------|--------------------------|
 | GET    | `/notifications`         | `client.notifications.list()`       | `notifications list`     |
 | POST   | `/notifications/retry`   | `client.notifications.retry()`      | `notifications retry`    |
+| POST   | `/notifications/{id}/retry` | `client.notifications.retry_one()` | `notifications retry <NOTIFICATION>` |
 | POST   | `/notifications/purge`   | `client.notifications.purge()`      | `notifications purge`    |
 
 ### CRL
