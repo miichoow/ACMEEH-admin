@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 import unicodedata
+from collections.abc import Collection
 from typing import Any
 
 import click
@@ -58,10 +59,12 @@ def flatten(data: dict[str, Any]) -> dict[str, Any]:
 def format_table(
     rows: list[dict[str, Any]],
     columns: list[str] | None = None,
+    full: Collection[str] = (),
 ) -> str:
     """Format a list of dicts as an aligned text table.
 
     If *columns* is None, uses the keys from the first row.
+    The columns in *full* are never cut.
     """
     if not rows:
         return "(no results)"
@@ -77,7 +80,7 @@ def format_table(
         for col in columns:
             s = display(row.get(col, ""))
             # Truncate long values for table display
-            if len(s) > 60:
+            if len(s) > 60 and col not in full:
                 s = s[:57] + "..."
             str_row[col] = s
             widths[col] = max(widths[col], len(s))
@@ -100,12 +103,13 @@ def output(
     data: Any,
     fmt: str = "table",
     columns: list[str] | None = None,
+    full: Collection[str] = (),
 ) -> None:
-    """Print data in the chosen format."""
+    """Print data in the chosen format (*full*: table columns that are never cut)."""
     if fmt == "json":
         click.echo(format_json(data))
     elif isinstance(data, list):
-        click.echo(format_table(data, columns))
+        click.echo(format_table(data, columns, full))
     elif isinstance(data, dict):
         # Single record: display as key-value pairs
         if fmt == "table":

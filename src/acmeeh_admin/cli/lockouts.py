@@ -21,7 +21,8 @@ def lockouts():
 def list_lockouts(ctx, client: AcmeehAdminClient):
     """List the login lockouts in force."""
     data = client.lockouts.list()
-    output(data, get_format(ctx), columns=["key", "remaining_seconds"])
+    # The key is what "clear" needs: a cut one would be useless.
+    output(data, get_format(ctx), columns=["key", "remaining_seconds"], full=["key"])
 
 
 @lockouts.command()

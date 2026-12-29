@@ -26,3 +26,12 @@ def test_clear_unknown_key(invoke, mock_client):
     result = invoke("lockouts", "clear", "x")
     assert result.exit_code == 1
     assert "Lockout lifted." not in result.output
+
+
+def test_list_shows_long_keys_in_full(invoke, mock_client):
+    # The key has to be copied into "lockouts clear".
+    key = (
+        "2001:db8:1234:5678:9abc:def0:1234:5678:" + "firstname.lastname@example.com" * 3
+    )
+    mock_client.lockouts.list.return_value = [{"key": key, "remaining_seconds": 641}]
+    assert key in invoke("lockouts", "list").output
