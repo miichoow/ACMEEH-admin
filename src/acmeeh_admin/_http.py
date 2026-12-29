@@ -14,7 +14,6 @@ from acmeeh_admin.exceptions import (
     AcmeehInvalidArgumentError,
 )
 
-
 # Read timeout of the requests during which the server waits for its CA or its mail
 # server.  Its own limit is 30 seconds by default: a client that gives up at the
 # same time never sees the reason of the failure.
