@@ -81,7 +81,7 @@ def delete(
     """Delete an allowed identifier."""
     identifier_id = client.resolve.identifier(identifier_id)
     if not yes:
-        click.confirm("Are you sure?", abort=True)
+        click.confirm("Are you sure?", abort=True, err=True)
     client.identifiers.delete(identifier_id, **given(description=description))
     click.echo("Identifier deleted.")
 

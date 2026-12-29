@@ -175,7 +175,7 @@ def bulk_revoke(
         output(preview, get_format(ctx))
         return
     if not yes:
-        click.confirm(f"Revoke {count} certificate(s)?", abort=True)
+        click.confirm(f"Revoke {count} certificate(s)?", abort=True, err=True)
     data = client.certificates.bulk_revoke(
         filter_json, reason=reason, dry_run=False, confirm_count=count
     )

@@ -103,7 +103,7 @@ def delete(client: AcmeehAdminClient, profile_id: str, yes: bool):
     """Delete a CSR profile."""
     profile_id = client.resolve.profile(profile_id)
     if not yes:
-        click.confirm("Are you sure?", abort=True)
+        click.confirm("Are you sure?", abort=True, err=True)
     client.profiles.delete(profile_id)
     click.echo("Profile deleted.")
 

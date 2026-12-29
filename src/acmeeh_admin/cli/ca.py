@@ -31,6 +31,7 @@ def test_sign(ctx, client: AcmeehAdminClient, yes: bool):
             "The CA will issue a real certificate, valid for one day, that ACMEEH "
             "does not store. Continue?",
             abort=True,
+            err=True,
         )
     data = client.ca.test_sign()
     output(data, get_format(ctx))

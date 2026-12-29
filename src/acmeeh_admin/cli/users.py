@@ -99,7 +99,9 @@ def delete(client: AcmeehAdminClient, user_id: str, yes: bool):
     """Delete an admin user."""
     user_id = client.resolve.user(user_id)
     if not yes:
-        click.confirm("Are you sure you want to delete this user?", abort=True)
+        click.confirm(
+            "Are you sure you want to delete this user?", abort=True, err=True
+        )
     client.users.delete(user_id)
     click.echo("User deleted.")
 

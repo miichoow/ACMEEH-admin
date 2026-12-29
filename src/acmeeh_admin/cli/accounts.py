@@ -124,6 +124,7 @@ def revoke(
         click.confirm(
             "Revoke this account? This cannot be undone; its certificates stay valid.",
             abort=True,
+            err=True,
         )
     data = client.accounts.revoke(
         account_id, **given(reason=reason, description=description)
