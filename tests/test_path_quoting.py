@@ -96,6 +96,7 @@ class TestResourcesQuoteIdentifiers:
             lambda c: c.profiles.assign_account("..", "x"),
             lambda c: c.profiles.get_for_account(".."),
             lambda c: c.certificates.get_by_fingerprint(".."),
+            lambda c: c.certificates.get_pem(".."),
         ],
     )
     def test_dot_segments_are_refused_without_a_request(self, call):

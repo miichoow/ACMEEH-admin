@@ -106,6 +106,32 @@ def get_by_fingerprint(ctx, client: AcmeehAdminClient, fingerprint: str):
     output(data, get_format(ctx))
 
 
+@certificates.command()
+@click.argument("serial")
+@click.option(
+    "--output",
+    "-o",
+    "out_file",
+    type=click.Path(dir_okay=False, writable=True),
+    default=None,
+    help="Write to this file instead of stdout",
+)
+@handle_errors
+@pass_client
+def pem(client: AcmeehAdminClient, serial: str, out_file: str | None):
+    """Download the PEM chain of a certificate, leaf first."""
+    chain = client.certificates.get_pem(serial)
+    if out_file is None:
+        click.echo(chain, nl=not chain.endswith("\n"))
+        return
+    try:
+        with open(out_file, "w", encoding="utf-8", newline="\n") as f:
+            f.write(chain)
+    except OSError as exc:
+        raise click.ClickException(f"Cannot write {out_file}: {exc.strerror}") from exc
+    click.echo(f"Certificate chain written to {out_file}")
+
+
 @certificates.command("bulk-revoke")
 @click.argument("filter_json", callback=json_object)
 @click.option("--reason", type=int, default=None, help="Revocation reason code")

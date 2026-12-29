@@ -180,9 +180,15 @@ class HttpSession:
         params: dict[str, Any] | None = None,
         stream: bool = False,
         expect_body: bool = True,
+        media_type: str | None = None,
     ) -> requests.Response:
-        """Send a request to an absolute *url*, mapping transport errors and HTTP errors."""
+        """Send a request to an absolute *url*, mapping transport errors and HTTP errors.
+
+        The answer must be JSON, or *media_type* when it is given.
+        """
         headers = self._headers()
+        if media_type is not None:
+            headers["Accept"] = f"{media_type}, application/json"
         try:
             resp = self._session.request(
                 method,
@@ -206,9 +212,22 @@ class HttpSession:
             ) from exc
 
         self._raise_for_error(resp)
-        if not stream:
+        if media_type is not None:
+            self._require_media_type(resp, media_type)
+        elif not stream:
             self._require_json_body(resp, expect_body)
         return resp
+
+    @staticmethod
+    def _require_media_type(resp: requests.Response, media_type: str) -> None:
+        """Refuse a successful response of another type, such as the page of a proxy."""
+        received = resp.headers.get("Content-Type", "").partition(";")[0].strip()
+        if received.lower() != media_type:
+            raise AcmeehAdminError(
+                status_code=resp.status_code,
+                detail=f"The server returned a response that is not {media_type}",
+                response=resp,
+            )
 
     @staticmethod
     def _require_json_body(resp: requests.Response, expect_body: bool) -> None:
@@ -264,6 +283,10 @@ class HttpSession:
         params: dict[str, Any] | None = None,
     ) -> requests.Response:
         return self.request("GET", path, params=params)
+
+    def get_text(self, path: str, media_type: str) -> str:
+        """GET a document that is not JSON and must be of type *media_type*."""
+        return self._send("GET", self._url(path), media_type=media_type).text
 
     def post(
         self,

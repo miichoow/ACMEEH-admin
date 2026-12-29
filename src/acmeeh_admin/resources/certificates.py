@@ -41,6 +41,13 @@ class CertificatesResource(BaseResource):
             f"/certificates/by-fingerprint/{quote_segment(fingerprint)}",
         ).json()
 
+    def get_pem(self, serial: str) -> str:
+        """Download the PEM chain that the ACME client received, leaf first."""
+        return self._http.get_text(
+            f"/certificates/{quote_segment(serial)}/pem",
+            "application/pem-certificate-chain",
+        )
+
     def bulk_revoke(
         self,
         filter: dict[str, Any],
