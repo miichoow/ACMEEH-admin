@@ -44,6 +44,17 @@ def display(value: Any) -> str:
     )
 
 
+def flatten(data: dict[str, Any]) -> dict[str, Any]:
+    """Turn nested objects into dotted keys, to show one value per line."""
+    flat: dict[str, Any] = {}
+    for key, value in data.items():
+        if isinstance(value, dict):
+            flat.update({f"{key}.{k}": v for k, v in flatten(value).items()})
+        else:
+            flat[key] = value
+    return flat
+
+
 def format_table(
     rows: list[dict[str, Any]],
     columns: list[str] | None = None,

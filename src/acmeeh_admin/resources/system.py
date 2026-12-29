@@ -1,0 +1,15 @@
+"""Statistics and server state resource."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from acmeeh_admin.resources._base import BaseResource
+
+
+class SystemResource(BaseResource):
+    """Statistics and state of the server."""
+
+    def get_stats(self) -> dict[str, Any]:
+        """Count the accounts, orders and certificates by state."""
+        return self._http.get("/stats").json()

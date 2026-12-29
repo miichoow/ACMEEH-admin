@@ -1,0 +1,25 @@
+"""Statistics and server state CLI commands."""
+
+from __future__ import annotations
+
+import click
+
+from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli.output import flatten, output
+from acmeeh_admin.client import AcmeehAdminClient
+
+
+@click.group()
+def system():
+    """Statistics and state of the server."""
+
+
+@system.command()
+@handle_errors
+@pass_client
+@click.pass_context
+def stats(ctx, client: AcmeehAdminClient):
+    """Count the accounts, orders and certificates by state."""
+    data = client.system.get_stats()
+    fmt = get_format(ctx)
+    output(flatten(data) if fmt == "table" else data, fmt)

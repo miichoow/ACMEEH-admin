@@ -35,6 +35,7 @@ class TestCliGroup:
             "notifications",
             "crl",
             "maintenance",
+            "system",
         }
         assert expected == set(commands.keys())
 

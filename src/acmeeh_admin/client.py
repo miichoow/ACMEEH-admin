@@ -17,6 +17,7 @@ from acmeeh_admin.resources.maintenance import MaintenanceResource
 from acmeeh_admin.resources.notifications import NotificationsResource
 from acmeeh_admin.resources.orders import OrdersResource
 from acmeeh_admin.resources.profiles import ProfilesResource
+from acmeeh_admin.resources.system import SystemResource
 from acmeeh_admin.resources.users import UsersResource
 
 
@@ -63,6 +64,7 @@ class AcmeehAdminClient:
         self.notifications = NotificationsResource(self._http)
         self.crl = CrlResource(self._http)
         self.maintenance = MaintenanceResource(self._http)
+        self.system = SystemResource(self._http)
         self.resolve = Resolver(self)
 
     def login(self, username: str, password: str) -> dict[str, Any]:

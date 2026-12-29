@@ -271,6 +271,14 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get_status() -> dict`        | Get current maintenance mode status.                   |
 | `set_status(enabled) -> dict` | Enable (`True`) or disable (`False`) maintenance mode. |
 
+#### `client.system` (Statistics and Server State)
+
+| Method | Description |
+|--------|-------------|
+| `get_stats() -> dict` | Count the accounts, orders and certificates by state. |
+
+> Needs an ACMEEH server newer than 2.4.3.
+
 #### `client.resolve` — Names to IDs
 
 The resource methods take the server's UUIDs. `client.resolve` finds them from unique names, by exact match:
@@ -646,6 +654,14 @@ acmeeh-admin maintenance set on                  # Enable maintenance mode
 acmeeh-admin maintenance set off                 # Disable maintenance mode
 ```
 
+#### `system` (Statistics and Server State)
+
+```bash
+acmeeh-admin system stats                        # Accounts, orders and certificates by state
+```
+
+> The `system` commands need an ACMEEH server newer than 2.4.3.
+
 ### Output Formats
 
 The CLI supports two output formats:
@@ -671,6 +687,7 @@ Table format details:
 - Empty result sets display `(no results)`
 - Characters that the output encoding does not support (for example when redirecting to a file on Windows) are written as escapes such as `\u65e5`; set `PYTHONIOENCODING=utf-8` to keep them
 - Single-record responses (e.g., `users get`, `users me`) are displayed as indented key-value pairs instead of a table
+- Nested objects of the `system` commands are shown as dotted keys, such as `certificates.active`
 - Column headers are automatically derived from JSON keys and displayed in uppercase
 - The `--format` flag is a global option and must appear **before** the subcommand: `acmeeh-admin --format json users list`
 
@@ -1004,6 +1021,7 @@ acmeeh_admin/
     notifications.py     # NotificationsResource — notification management
     crl.py               # CrlResource — CRL status and rebuild
     maintenance.py       # MaintenanceResource — maintenance mode toggle
+    system.py            # SystemResource, statistics and server state
   cli/
     main.py              # CLI entry point (click group)
     config.py            # ~/.acmeeh-admin.json management
@@ -1021,6 +1039,7 @@ acmeeh_admin/
     notifications.py     # notifications command group
     crl.py               # crl command group
     maintenance.py       # maintenance command group
+    system.py            # system command group
 ```
 
 The library follows a layered architecture:
@@ -1156,6 +1175,12 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/maintenance`   | `client.maintenance.get_status()`    | `maintenance status` |
 | POST   | `/maintenance`   | `client.maintenance.set_status()`    | `maintenance set`    |
 
+### System
+
+| Method | Path             | Library Method                | CLI Command      |
+|--------|------------------|-------------------------------|------------------|
+| GET    | `/stats`         | `client.system.get_stats()`   | `system stats`   |
+
 ---
 
 ## Testing
@@ -1195,6 +1220,7 @@ tests/
     test_notifications_extended.py # Notification filter edge cases
     test_crl.py                 # CRL status and rebuild
     test_maintenance.py         # Maintenance mode toggle
+    test_system.py              # Statistics and server state
   cli/
     conftest.py                 # CLI test fixtures (Click CliRunner)
     test_main.py                # CLI group and global options
@@ -1213,6 +1239,7 @@ tests/
     test_notifications.py       # notifications command group
     test_crl.py                 # crl command group
     test_maintenance.py         # maintenance command group
+    test_system.py              # system command group
 ```
 
 Run a specific test file or test:

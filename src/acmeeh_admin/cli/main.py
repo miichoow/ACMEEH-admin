@@ -18,6 +18,7 @@ from acmeeh_admin.cli.notifications import notifications
 from acmeeh_admin.cli.orders import orders
 from acmeeh_admin.cli.output import escape_unencodable_output
 from acmeeh_admin.cli.profiles import profiles
+from acmeeh_admin.cli.system import system
 from acmeeh_admin.cli.users import users
 
 
@@ -80,6 +81,7 @@ cli.add_command(certificates)
 cli.add_command(notifications)
 cli.add_command(crl)
 cli.add_command(maintenance)
+cli.add_command(system)
 
 
 if __name__ == "__main__":  # pragma: no cover
