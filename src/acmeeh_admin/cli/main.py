@@ -15,6 +15,7 @@ from acmeeh_admin.cli.eab import eab
 from acmeeh_admin.cli.identifiers import identifiers
 from acmeeh_admin.cli.maintenance import maintenance
 from acmeeh_admin.cli.notifications import notifications
+from acmeeh_admin.cli.orders import orders
 from acmeeh_admin.cli.output import escape_unencodable_output
 from acmeeh_admin.cli.profiles import profiles
 from acmeeh_admin.cli.users import users
@@ -70,6 +71,7 @@ cli.add_command(logout)
 # Subgroups
 cli.add_command(users)
 cli.add_command(accounts)
+cli.add_command(orders)
 cli.add_command(audit)
 cli.add_command(eab)
 cli.add_command(identifiers)

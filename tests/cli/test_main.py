@@ -26,6 +26,7 @@ class TestCliGroup:
             "logout",
             "users",
             "accounts",
+            "orders",
             "audit",
             "eab",
             "identifiers",

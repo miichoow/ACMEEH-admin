@@ -15,6 +15,7 @@ from acmeeh_admin.resources.eab import EabResource
 from acmeeh_admin.resources.identifiers import IdentifiersResource
 from acmeeh_admin.resources.maintenance import MaintenanceResource
 from acmeeh_admin.resources.notifications import NotificationsResource
+from acmeeh_admin.resources.orders import OrdersResource
 from acmeeh_admin.resources.profiles import ProfilesResource
 from acmeeh_admin.resources.users import UsersResource
 
@@ -53,6 +54,7 @@ class AcmeehAdminClient:
         self._auth = AuthResource(self._http)
         self.users = UsersResource(self._http)
         self.accounts = AccountsResource(self._http)
+        self.orders = OrdersResource(self._http)
         self.audit = AuditResource(self._http)
         self.eab = EabResource(self._http)
         self.identifiers = IdentifiersResource(self._http)

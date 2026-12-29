@@ -171,6 +171,15 @@ The client exposes the following resource objects, each mapping to a group of Ad
 
 > Auditor-role tokens receive a redacted view (no full JWK, only the thumbprint).
 
+#### `client.orders` (ACME Orders)
+
+| Method | Description |
+|--------|-------------|
+| `list(*, status, account_id, domain, created_before, created_after, limit, offset) -> list[dict]` | List ACME orders, newest first. `status` is one of `pending`, `ready`, `processing`, `valid`, `invalid`. `domain` matches one identifier of the order exactly. Dates are ISO 8601. |
+| `list_all(*, status, account_id, domain, created_before, created_after, limit) -> list[dict]` | Fetch every page of orders (`limit` sets the page size). |
+
+> Needs an ACMEEH server newer than 2.4.3.
+
 #### `client.audit` — Audit Log
 
 | Method                                                                | Description                                                                    |
@@ -317,7 +326,7 @@ List endpoints that support pagination return data via a `PaginatedIterator` int
 
 The pagination follows the `Link: <url>;rel="next"` header convention. Only the query string of the link is used: every request is sent to the configured `base_url`, so pagination keeps working behind a reverse proxy that makes the server advertise an internal host name, and the bearer token is never sent to the host named in a link. `PaginatedIterator` implements the Python iterator protocol — each call to `__next__()` fetches the next page and returns its items as a list. The `collect()` method fetches all pages and returns a flat list.
 
-> **Note:** `list_all()` is available on `client.audit`, `client.accounts` and `client.notifications`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. ACMEEH before 2.3 sends wrong links: these methods and `--all` work around it, but a cursor passed by hand (`audit list --cursor`, `list_page()`) skips entries there. In the CLI, `--all` does the same for `audit list`, `accounts list`, `notifications list` and `certificates search`.
+> **Note:** `list_all()` is available on `client.audit`, `client.accounts`, `client.orders` and `client.notifications`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. ACMEEH before 2.3 sends wrong links: these methods and `--all` work around it, but a cursor passed by hand (`audit list --cursor`, `list_page()`) skips entries there. In the CLI, `--all` does the same for `audit list`, `accounts list`, `orders list`, `notifications list` and `certificates search`.
 
 ### Thread Safety
 
@@ -499,6 +508,19 @@ acmeeh-admin accounts list --all                           # Every page
 acmeeh-admin accounts get <ACCOUNT>                      # Get a single account
 acmeeh-admin accounts revoke <ACCOUNT> --reason "retired host"  # Revoke (with confirmation, or --yes)
 ```
+
+#### `orders` (ACME Orders)
+
+```bash
+acmeeh-admin orders list                                  # List ACME orders, newest first
+acmeeh-admin orders list --status invalid --created-after 2026-12-28  # Recent failures
+acmeeh-admin orders list --domain www.example.com         # Orders that contain this name (exact match)
+acmeeh-admin orders list --account-id <ACCOUNT>           # Orders of one account
+acmeeh-admin orders list --limit 50 --offset 50           # Paginate results
+acmeeh-admin orders list --all                            # Every page
+```
+
+> The `orders` commands need an ACMEEH server newer than 2.4.3.
 
 #### `audit` — Audit Log
 
@@ -940,6 +962,7 @@ acmeeh_admin/
     auth.py              # AuthResource — login/logout
     users.py             # UsersResource — admin user CRUD
     accounts.py          # AccountsResource — ACME accounts
+    orders.py            # OrdersResource, ACME orders
     audit.py             # AuditResource — audit log queries and export
     eab.py               # EabResource — EAB credential management
     identifiers.py       # IdentifiersResource — allowed identifier management
@@ -956,6 +979,7 @@ acmeeh_admin/
     auth.py              # login/logout commands
     users.py             # users command group
     accounts.py          # accounts command group
+    orders.py            # orders command group
     audit.py             # audit command group
     eab.py               # eab command group
     identifiers.py       # identifiers command group
@@ -1005,6 +1029,13 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/accounts`           | `client.accounts.list()`  | `accounts list`  |
 | GET    | `/accounts/{id}`      | `client.accounts.get()`   | `accounts get`   |
 | POST   | `/accounts/{id}/revoke` | `client.accounts.revoke()` | `accounts revoke` |
+
+### ACME Orders
+
+| Method | Path           | Library Method           | CLI Command         |
+|--------|----------------|--------------------------|---------------------|
+| GET    | `/orders`      | `client.orders.list()`   | `orders list`       |
+| GET    | `/orders` (all) | `client.orders.list_all()` | `orders list --all` |
 
 ### Audit Log
 
@@ -1116,6 +1147,7 @@ tests/
     test_auth.py                # Login/logout token handling
     test_users.py               # Admin user CRUD
     test_accounts.py            # ACME account list and get
+    test_orders.py              # ACME order list and get
     test_audit.py               # Audit log listing and export
     test_audit_extended.py      # Audit list_all pagination and export filters
     test_eab.py                 # EAB credential management
@@ -1136,6 +1168,7 @@ tests/
     test_auth.py                # login/logout commands
     test_users.py               # users command group
     test_accounts.py            # accounts command group
+    test_orders.py              # orders command group
     test_audit.py               # audit command group
     test_eab.py                 # eab command group
     test_identifiers.py         # identifiers command group
