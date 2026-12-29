@@ -190,6 +190,22 @@ def set_policy(
         )
 
 
+@eab.command("set-label")
+@click.argument("cred_id", metavar="EAB")
+@click.argument("label")
+@description_option
+@handle_errors
+@pass_client
+@click.pass_context
+def set_label(
+    ctx, client: AcmeehAdminClient, cred_id: str, label: str, description: str | None
+):
+    """Change the label. An empty LABEL ("") removes it."""
+    cred_id = client.resolve.eab(cred_id)
+    data = client.eab.set_label(cred_id, label, **given(description=description))
+    output(data, get_format(ctx))
+
+
 # -- EAB ↔ identifier linkage --
 
 

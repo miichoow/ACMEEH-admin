@@ -23,6 +23,7 @@ USAGE = {
         (("eab", "create", "k"), "eab.create", ("k", "")),
         (("eab", "revoke", "e"), "eab.revoke", ("e",)),
         (("eab", "rotate-hmac", "e"), "eab.rotate_hmac", ("e",)),
+        (("eab", "set-label", "e", "x"), "eab.set_label", ("e", "x")),
         (("eab", "add-identifier", "e", "i"), "eab.add_identifier", ("e", "i")),
         (("eab", "remove-identifier", "e", "i"), "eab.remove_identifier", ("e", "i")),
         (

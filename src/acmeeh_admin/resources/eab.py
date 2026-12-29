@@ -70,6 +70,15 @@ class EabResource(BaseResource):
             json=with_description({"max_accounts": max_accounts}, description),
         ).json()
 
+    def set_label(
+        self, cred_id: str, label: str, *, description: str | None = None
+    ) -> dict[str, Any]:
+        """Change the label; an empty one removes it."""
+        return self._http.patch(
+            f"/eab/{quote_segment(cred_id)}",
+            json=with_description({"label": label}, description),
+        ).json()
+
     # -- EAB ↔ identifier linkage --
 
     def add_identifier(

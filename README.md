@@ -210,6 +210,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `revoke(cred_id, *, description=None) -> dict` | Revoke an EAB credential and every account created with it. |
 | `rotate_hmac(cred_id, *, description=None) -> dict` | Replace the HMAC key, shown only in this response. The kid and existing accounts do not change. |
 | `set_max_accounts(cred_id, max_accounts, *, description=None) -> dict` | Set the account limit: a number, `"unlimited"`, or `None` for the server default. Never revokes an account. |
+| `set_label(cred_id, label, *, description=None) -> dict` | Change the label; an empty one removes it. Needs an ACMEEH server newer than 2.4.3. |
 | `add_identifier(eab_id, identifier_id, *, description=None) -> None` | Link an allowed identifier to a credential.                         |
 | `remove_identifier(eab_id, identifier_id, *, description=None) -> None` | Unlink an allowed identifier from a credential.                     |
 | `list_identifiers(eab_id) -> list[dict]`                | List allowed identifiers linked to a credential.                    |
@@ -588,6 +589,7 @@ acmeeh-admin eab create <KID> --label "prod-01"              # Create with label
 acmeeh-admin eab create <KID> --max-accounts 3 -d "INC-1234"  # Limit the accounts, record a ticket
 acmeeh-admin eab get <EAB>                               # Get credential details
 acmeeh-admin eab set-policy <EAB> --max-accounts 6       # Change the limit (N, unlimited, default)
+acmeeh-admin eab set-label <EAB> "Web cluster"           # Change the label, "" removes it (server newer than 2.4.3)
 acmeeh-admin eab rotate-hmac <EAB> -d "INC-1240: leaked"  # New HMAC key, same kid and accounts
 acmeeh-admin eab revoke <EAB>                            # Revoke credential
 acmeeh-admin eab add-identifier <EAB> <IDENTIFIER>     # Link an allowed identifier
@@ -600,7 +602,7 @@ acmeeh-admin eab get-profile <EAB>                        # Get assigned CSR pro
 
 In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to created accounts, revoked ones included.
 
-`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account` and `accounts revoke`.
+`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account` and `accounts revoke`.
 
 > These features need an ACMEEH server with migration `013_eab_lifecycle`. An older server silently ignores `--description` and `--max-accounts` on `eab create`.
 
@@ -1158,6 +1160,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | POST   | `/eab`                                              | `client.eab.create()`                 | `eab create`               |
 | GET    | `/eab/{id}`                                         | `client.eab.get()`                    | `eab get`                  |
 | PATCH  | `/eab/{id}`                                         | `client.eab.set_max_accounts()`       | `eab set-policy`           |
+| PATCH  | `/eab/{id}`                                         | `client.eab.set_label()`              | `eab set-label`            |
 | POST   | `/eab/{id}/rotate-hmac`                             | `client.eab.rotate_hmac()`            | `eab rotate-hmac`          |
 | POST   | `/eab/{id}/revoke`                                  | `client.eab.revoke()`                 | `eab revoke`               |
 | PUT    | `/eab/{id}/allowed-identifiers/{identifier_id}`     | `client.eab.add_identifier()`         | `eab add-identifier`       |
