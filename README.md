@@ -157,6 +157,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get(user_id) -> dict`                            | Get a specific admin user by ID.                                       |
 | `update(user_id, **kwargs) -> dict`               | Update an admin user. Accepts `enabled` (bool) and `role` (str).       |
 | `delete(user_id) -> None`                         | Delete an admin user.                                                  |
+| `revoke_sessions(user_id) -> dict` | Invalidate every token of a user, who stays enabled and keeps the same password. Needs an ACMEEH server newer than 2.4.3. |
 | `me() -> dict`                                    | Get the current (authenticated) user's profile.                        |
 | `reset_password() -> dict`                        | Reset the current user's password. Response includes the new password. |
 
@@ -519,6 +520,7 @@ acmeeh-admin users update <USER> --enabled    # Enable user
 acmeeh-admin users update <USER> --disabled   # Disable user
 acmeeh-admin users delete <USER>              # Delete user (with confirmation)
 acmeeh-admin users delete <USER> --yes        # Delete without confirmation (scripting)
+acmeeh-admin users revoke-sessions <USER>        # Invalidate all their tokens, e.g. after a lost laptop (server newer than 2.4.3)
 acmeeh-admin users me                            # Current user's profile
 acmeeh-admin users reset-password                # Reset current user's password (invalidates all your tokens: log in again)
 ```
@@ -1113,6 +1115,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/users/{id}`        | `client.users.get()`           | `users get`                  |
 | PATCH  | `/users/{id}`        | `client.users.update()`        | `users update`               |
 | DELETE | `/users/{id}`        | `client.users.delete()`        | `users delete`               |
+| POST   | `/users/{id}/revoke-sessions` | `client.users.revoke_sessions()` | `users revoke-sessions` |
 | GET    | `/me`                | `client.users.me()`            | `users me`                   |
 | POST   | `/me/reset-password` | `client.users.reset_password()`| `users reset-password`       |
 

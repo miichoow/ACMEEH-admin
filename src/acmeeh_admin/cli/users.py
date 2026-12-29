@@ -15,6 +15,14 @@ from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
 
 
+def _forget_saved_token(client: AcmeehAdminClient) -> None:
+    """Remove the saved token if it is the one *client* uses."""
+    cfg = load_config()
+    if cfg.get("token") and cfg.get("token") == client.token:
+        cfg.pop("token", None)
+        save_config(cfg)
+
+
 @click.group()
 def users():
     """Manage admin users."""
@@ -96,6 +104,26 @@ def delete(client: AcmeehAdminClient, user_id: str, yes: bool):
     click.echo("User deleted.")
 
 
+@users.command("revoke-sessions")
+@click.argument("user_id", metavar="USER")
+@handle_errors
+@pass_client
+@click.pass_context
+def revoke_sessions(ctx, client: AcmeehAdminClient, user_id: str):
+    """Invalidate every token of a user, who can still log in again."""
+    user_id = client.resolve.user(user_id)
+    # Asked first: afterwards the token may no longer work.
+    own = client.users.me()["id"] == user_id.lower()
+    data = client.users.revoke_sessions(user_id)
+    output(data, get_format(ctx))
+    if own:
+        _forget_saved_token(client)
+        click.echo(
+            "Note: these were your own sessions. Run 'acmeeh-admin login' again.",
+            err=True,
+        )
+
+
 @users.command()
 @handle_errors
 @pass_client
@@ -118,10 +146,7 @@ def reset_password(ctx, client: AcmeehAdminClient):
     """
     data = client.users.reset_password()
     output(data, get_format(ctx))
-    cfg = load_config()
-    if cfg.get("token") and cfg.get("token") == client.token:
-        cfg.pop("token", None)
-        save_config(cfg)
+    _forget_saved_token(client)
     click.echo(
         "Note: all tokens were invalidated by the password change. "
         "Run 'acmeeh-admin login' with the new password.",

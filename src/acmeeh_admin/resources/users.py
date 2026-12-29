@@ -44,6 +44,12 @@ class UsersResource(BaseResource):
         """Delete an admin user."""
         self._http.delete(f"/users/{quote_segment(user_id)}")
 
+    def revoke_sessions(self, user_id: str) -> dict[str, Any]:
+        """Invalidate every token of a user, who stays enabled and can log in again."""
+        return self._http.post(
+            f"/users/{quote_segment(user_id)}/revoke-sessions"
+        ).json()
+
     def me(self) -> dict[str, Any]:
         """Get the current user's profile."""
         return self._http.get("/me").json()

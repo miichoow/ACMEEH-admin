@@ -87,6 +87,7 @@ class TestResourcesQuoteIdentifiers:
             lambda c: c.users.get(".."),
             lambda c: c.users.update("", enabled=True),
             lambda c: c.users.delete("."),
+            lambda c: c.users.revoke_sessions(".."),
             lambda c: c.lockouts.clear(".."),
             lambda c: c.accounts.get(".."),
             lambda c: c.orders.get(".."),
