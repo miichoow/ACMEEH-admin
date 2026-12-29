@@ -43,5 +43,11 @@ def test_a_longer_timeout_is_kept(call):
 
 def test_other_requests_use_the_timeout_of_the_client():
     timeout, detail = _timeout_used(lambda c: c.crl.rebuild(), 30)
-    assert timeout == (30, 30)
+    assert timeout == 30
     assert "30s" in detail
+
+
+@pytest.mark.parametrize("timeout", [None, (5, 60)])
+@pytest.mark.parametrize("call", [*SLOW, lambda c: c.users.me()])
+def test_the_other_timeouts_of_requests_are_passed_on(call, timeout):
+    assert _timeout_used(call, timeout)[0] == timeout

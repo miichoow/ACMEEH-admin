@@ -194,7 +194,12 @@ class HttpSession:
         The answer must be JSON, or *media_type* when it is given.  Set *slow* when
         the server has to wait for another one before it answers.
         """
-        read_timeout = max(self.timeout, SLOW_REQUEST_TIMEOUT) if slow else self.timeout
+        timeout: Any = self.timeout
+        read_timeout = timeout
+        # The other forms that requests accepts (None, a pair) are a deliberate choice.
+        if slow and isinstance(timeout, (int, float)):
+            read_timeout = max(timeout, SLOW_REQUEST_TIMEOUT)
+            timeout = (timeout, read_timeout)
         headers = self._headers()
         if media_type is not None:
             headers["Accept"] = f"{media_type}, application/json"
@@ -206,7 +211,7 @@ class HttpSession:
                 json=json,
                 params=params,
                 verify=self.verify,
-                timeout=(self.timeout, read_timeout),
+                timeout=timeout,
                 stream=stream,
             )
         except requests.Timeout as exc:
