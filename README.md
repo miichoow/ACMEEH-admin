@@ -262,6 +262,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method              | Description                                 |
 |---------------------|---------------------------------------------|
 | `rebuild() -> dict` | Force a CRL rebuild. Returns health status. |
+| `get_status() -> dict` | Get the health status without rebuilding. Needs an ACMEEH server newer than 2.4.3. |
 
 #### `client.maintenance` — Maintenance Mode
 
@@ -633,6 +634,7 @@ acmeeh-admin notifications purge --days 7                 # Purge older than 7 d
 #### `crl` — CRL Management
 
 ```bash
+acmeeh-admin crl status                          # Show the state of the CRL (server newer than 2.4.3)
 acmeeh-admin crl rebuild                         # Force a CRL rebuild
 ```
 
@@ -1000,7 +1002,7 @@ acmeeh_admin/
     profiles.py          # ProfilesResource — CSR profile management
     certificates.py      # CertificatesResource — certificate search and bulk ops
     notifications.py     # NotificationsResource — notification management
-    crl.py               # CrlResource — CRL rebuild
+    crl.py               # CrlResource — CRL status and rebuild
     maintenance.py       # MaintenanceResource — maintenance mode toggle
   cli/
     main.py              # CLI entry point (click group)
@@ -1144,6 +1146,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 
 | Method | Path            | Library Method         | CLI Command    |
 |--------|-----------------|------------------------|----------------|
+| GET    | `/crl`          | `client.crl.get_status()` | `crl status` |
 | POST   | `/crl/rebuild`  | `client.crl.rebuild()` | `crl rebuild`  |
 
 ### Maintenance
@@ -1190,7 +1193,7 @@ tests/
     test_certificates.py        # Certificate search and bulk revoke
     test_notifications.py       # Notification list, retry, purge
     test_notifications_extended.py # Notification filter edge cases
-    test_crl.py                 # CRL rebuild
+    test_crl.py                 # CRL status and rebuild
     test_maintenance.py         # Maintenance mode toggle
   cli/
     conftest.py                 # CLI test fixtures (Click CliRunner)

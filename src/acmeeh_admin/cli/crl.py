@@ -18,6 +18,16 @@ def crl():
 @handle_errors
 @pass_client
 @click.pass_context
+def status(ctx, client: AcmeehAdminClient):
+    """Show the state of the CRL without rebuilding it."""
+    data = client.crl.get_status()
+    output(data, get_format(ctx))
+
+
+@crl.command()
+@handle_errors
+@pass_client
+@click.pass_context
 def rebuild(ctx, client: AcmeehAdminClient):
     """Force a CRL rebuild."""
     data = client.crl.rebuild()

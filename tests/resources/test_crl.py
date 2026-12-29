@@ -17,3 +17,9 @@ class TestRebuildCrl:
         )
         result = client.crl.rebuild()
         assert result["status"] == "ok"
+
+
+def test_get_status(client, mocked_responses):
+    status = {"last_rebuild": 12.5, "stale": False, "error": None, "revoked_count": 3}
+    mocked_responses.add(responses.GET, f"{ADMIN_PREFIX}/crl", json=status)
+    assert client.crl.get_status() == status
