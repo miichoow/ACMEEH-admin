@@ -1,4 +1,4 @@
-# ACMEEH-admin v1.2.0 Release Notes
+# ACMEEH-admin v1.3.0 Release Notes
 
 Python client library and CLI for the [ACMEEH](https://github.com/miichoow/ACMEEH) Admin API.
 
@@ -6,28 +6,29 @@ Python client library and CLI for the [ACMEEH](https://github.com/miichoow/ACMEE
 
 Check these before upgrading scripts:
 
-- `certificates bulk-revoke` no longer has `--confirm-count`: it always makes a dry run first, passes the count itself and asks for confirmation. Unattended scripts must pass `--yes`.
-- `certificates bulk-revoke` refuses an empty filter.
-- On Windows, arguments are taken as typed: `*`, `~` and `%VAR%` are no longer replaced by `acmeeh-admin`, also in `-o ~/file`.
-- An empty `--user-id` or `--account-id` is an error instead of no filter.
-- `delete` and `accounts revoke` look up the object before asking for confirmation.
-- The `eab list` table shows `max_accounts` and `accounts` instead of `used`. The JSON output is unchanged.
+- Confirmation prompts are written to stderr instead of stdout.
+- `notifications retry` waits up to 120 seconds for the server, or longer if the client has a longer timeout. It used to give up after 30 seconds by default.
 
 ## New features
 
-- Names instead of UUIDs in the CLI: an EAB kid, a domain or IP address, a CSR profile name, a username, or an account's JWK thumbprint or kid. UUIDs keep working. When nothing or several objects match, nothing is changed.
-- The same lookups in the library: `client.resolve` and `AcmeehLookupError`.
-- `eab rotate-hmac`, `eab set-policy`, `eab create --max-accounts` and `accounts revoke`.
-- `--description` on EAB, identifier and account operations, kept in the audit log and shown by `audit list`.
+These need ACMEEH 2.5.0 or newer. Each one is also available in the library.
+
+- `orders list` and `orders get`: find an ACME order and see why its validation failed.
+- `certificates pem`: download the PEM chain of a certificate.
+- `lockouts list` and `lockouts clear`: see and lift the admin logins blocked after too many failures.
+- `users revoke-sessions`: invalidate every token of a user.
+- `eab set-label`: change the label of an EAB credential.
+- `notifications retry <NOTIFICATION>`: send a single failed notification again.
+- `ca test-sign`: check that the CA can sign. Each run issues a real one-day certificate.
+- `crl status`, `system stats` and `system status`: look at the CRL, the statistics and the state of the server.
 
 ## Fixes
 
-- On Windows, `identifiers create dns "*.example.com"` could create another domain when a file of the current folder matched the pattern.
-- With ACMEEH before 2.3, `--all`, `list_all()` and `search_all()` return every entry, with the filters applied. They used to repeat or miss entries, and to add entries that did not match.
+- With `--format json`, the output of a command that asks for confirmation is valid JSON.
+- `login`, `logout` and `users reset-password` no longer crash when the config file cannot be written.
 
 ## Compatibility
 
 - Python 3.10, 3.11, 3.12, 3.13
 - Requires `requests >=2.28,<3`, `click >=8.1,<9` and `idna >=2.5,<4`
-- Tested with ACMEEH 2.1.0 and with the development version that follows 2.4.2.
-- `eab rotate-hmac`, `eab set-policy`, `--max-accounts`, `accounts revoke` and recorded descriptions need an ACMEEH release later than 2.4.2.
+- Tested with the code released as ACMEEH 2.5.0.

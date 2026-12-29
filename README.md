@@ -99,7 +99,7 @@ from acmeeh_admin import (
     AcmeehInvalidArgumentError, # Argument that cannot be sent (a ValueError)
     AcmeehLookupError,          # Name that matches no object, or several
     AcmeehExportTruncatedWarning,  # Warning: the server cut an audit export
-    __version__,                # Package version string (e.g. "1.2.0")
+    __version__,                # Package version string (e.g. "1.3.0")
 )
 ```
 
@@ -159,7 +159,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get(user_id) -> dict`                            | Get a specific admin user by ID.                                       |
 | `update(user_id, **kwargs) -> dict`               | Update an admin user. Accepts `enabled` (bool) and `role` (str).       |
 | `delete(user_id) -> None`                         | Delete an admin user.                                                  |
-| `revoke_sessions(user_id) -> dict` | Invalidate every token of a user, who stays enabled and keeps the same password. Needs an ACMEEH server newer than 2.4.3. |
+| `revoke_sessions(user_id) -> dict` | Invalidate every token of a user, who stays enabled and keeps the same password. Needs ACMEEH 2.5.0 or newer. |
 | `me() -> dict`                                    | Get the current (authenticated) user's profile.                        |
 | `reset_password() -> dict`                        | Reset the current user's password. Response includes the new password. |
 
@@ -170,7 +170,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list() -> list[dict]` | List the admin logins blocked after too many failures: `key` and `remaining_seconds`. |
 | `clear(key) -> None` | Lift a lockout before it runs out. `key` is `<IP address>:<username>`, as listed. |
 
-> Needs an ACMEEH server newer than 2.4.3.
+> Needs ACMEEH 2.5.0 or newer.
 
 #### `client.accounts` — ACME Accounts
 
@@ -191,7 +191,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list_all(*, status, account_id, domain, created_before, created_after, limit) -> list[dict]` | Fetch every page of orders (`limit` sets the page size). |
 | `get(order_id) -> dict` | Get one order with its `authorizations`, their `challenges` and the `error` of each failed validation. |
 
-> Needs an ACMEEH server newer than 2.4.3.
+> Needs ACMEEH 2.5.0 or newer.
 
 #### `client.audit` — Audit Log
 
@@ -212,7 +212,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `revoke(cred_id, *, description=None) -> dict` | Revoke an EAB credential and every account created with it. |
 | `rotate_hmac(cred_id, *, description=None) -> dict` | Replace the HMAC key, shown only in this response. The kid and existing accounts do not change. |
 | `set_max_accounts(cred_id, max_accounts, *, description=None) -> dict` | Set the account limit: a number, `"unlimited"`, or `None` for the server default. Never revokes an account. |
-| `set_label(cred_id, label, *, description=None) -> dict` | Change the label; an empty one removes it. Needs an ACMEEH server newer than 2.4.3. |
+| `set_label(cred_id, label, *, description=None) -> dict` | Change the label; an empty one removes it. Needs ACMEEH 2.5.0 or newer. |
 | `add_identifier(eab_id, identifier_id, *, description=None) -> None` | Link an allowed identifier to a credential.                         |
 | `remove_identifier(eab_id, identifier_id, *, description=None) -> None` | Unlink an allowed identifier from a credential.                     |
 | `list_identifiers(eab_id) -> list[dict]`                | List allowed identifiers linked to a credential.                    |
@@ -253,7 +253,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `search(**filters) -> list[dict]`                         | Search certificates. Filters: `account_id`, `serial`, `fingerprint`, `status`, `domain`, `expiring_before`, `limit`, `offset`. |
 | `get_by_serial(serial) -> dict`                           | Get a certificate by serial number.                                                                                            |
 | `get_by_fingerprint(fingerprint) -> dict`                 | Get a certificate by SHA-256 fingerprint (hex).                                                                                |
-| `get_pem(serial) -> str` | Download the PEM chain that the ACME client received, leaf first. Needs an ACMEEH server newer than 2.4.3. |
+| `get_pem(serial) -> str` | Download the PEM chain that the ACME client received, leaf first. Needs ACMEEH 2.5.0 or newer. |
 | `search_all(**filters) -> list[dict]`                     | Like `search()`, but follows `Link` headers and returns every page (`limit` sets the page size). |
 | `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (one of 0, 1, 2, 3, 4, 5, 9, 10; 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. |
 
@@ -268,7 +268,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list(*, status, limit, offset) -> list[dict]` | List notifications with optional filters. All parameters are optional. |
 | `list_all(*, status, limit) -> list[dict]`     | Fetch every page of notifications (`limit` sets the page size). |
 | `retry() -> dict`                              | Retry all failed notifications. Returns `{"retried": count}`.         |
-| `retry_one(notification_id) -> dict` | Send one failed notification again and return it: `status` is `sent`, or `failed` if it failed again. Needs an ACMEEH server newer than 2.4.3. |
+| `retry_one(notification_id) -> dict` | Send one failed notification again and return it: `status` is `sent`, or `failed` if it failed again. Needs ACMEEH 2.5.0 or newer. |
 | `purge(days=30) -> dict`                       | Purge sent notifications older than `days` days. Returns `{"purged": count}`. |
 
 #### `client.crl` — CRL Management
@@ -276,7 +276,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method              | Description                                 |
 |---------------------|---------------------------------------------|
 | `rebuild() -> dict` | Force a CRL rebuild. Returns health status. |
-| `get_status() -> dict` | Get the health status without rebuilding. Needs an ACMEEH server newer than 2.4.3. |
+| `get_status() -> dict` | Get the health status without rebuilding. Needs ACMEEH 2.5.0 or newer. |
 
 #### `client.maintenance` — Maintenance Mode
 
@@ -291,7 +291,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 |--------|-------------|
 | `test_sign() -> dict` | Have the CA sign a throwaway certificate, to check that issuance works. Raises `AcmeehAdminError` with status 502 when the CA fails. |
 
-> Needs an ACMEEH server newer than 2.4.3. Each call issues a real one-day certificate, which ACMEEH does not store and which may count against a quota of the CA.
+> Needs ACMEEH 2.5.0 or newer. Each call issues a real one-day certificate, which ACMEEH does not store and which may count against a quota of the CA.
 
 #### `client.system` (Statistics and Server State)
 
@@ -300,7 +300,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get_stats() -> dict` | Count the accounts, orders and certificates by state. |
 | `get_status() -> dict` | Get the version and the state of the CA circuit breaker, database pool and workers. Describes the one server process that answers, named by `hostname` and `pid`. |
 
-> Needs an ACMEEH server newer than 2.4.3.
+> Needs ACMEEH 2.5.0 or newer.
 
 #### `client.resolve` — Names to IDs
 
@@ -524,7 +524,7 @@ acmeeh-admin users update <USER> --enabled    # Enable user
 acmeeh-admin users update <USER> --disabled   # Disable user
 acmeeh-admin users delete <USER>              # Delete user (with confirmation)
 acmeeh-admin users delete <USER> --yes        # Delete without confirmation (scripting)
-acmeeh-admin users revoke-sessions <USER>        # Invalidate all their tokens, e.g. after a lost laptop (server newer than 2.4.3)
+acmeeh-admin users revoke-sessions <USER>        # Invalidate all their tokens, e.g. after a lost laptop (ACMEEH 2.5.0 or newer)
 acmeeh-admin users me                            # Current user's profile
 acmeeh-admin users reset-password                # Reset current user's password (invalidates all your tokens: log in again)
 ```
@@ -536,7 +536,7 @@ acmeeh-admin lockouts list                       # Admin logins blocked after to
 acmeeh-admin lockouts clear 192.0.2.10:jdoe      # Let that user try again at once from that address
 ```
 
-> Needs an ACMEEH server newer than 2.4.3.
+> Needs ACMEEH 2.5.0 or newer.
 
 #### `accounts` — ACME Accounts
 
@@ -565,7 +565,7 @@ acmeeh-admin orders list --all                            # Every page
 acmeeh-admin orders get <ORDER>                           # Challenges of an order and why they failed
 ```
 
-> The `orders` commands need an ACMEEH server newer than 2.4.3.
+> The `orders` commands need ACMEEH 2.5.0 or newer.
 
 #### `audit` — Audit Log
 
@@ -592,7 +592,7 @@ acmeeh-admin eab create <KID> --label "prod-01"              # Create with label
 acmeeh-admin eab create <KID> --max-accounts 3 -d "INC-1234"  # Limit the accounts, record a ticket
 acmeeh-admin eab get <EAB>                               # Get credential details
 acmeeh-admin eab set-policy <EAB> --max-accounts 6       # Change the limit (N, unlimited, default)
-acmeeh-admin eab set-label <EAB> "Web cluster"           # Change the label, "" removes it (server newer than 2.4.3)
+acmeeh-admin eab set-label <EAB> "Web cluster"           # Change the label, "" removes it (ACMEEH 2.5.0 or newer)
 acmeeh-admin eab rotate-hmac <EAB> -d "INC-1240: leaked"  # New HMAC key, same kid and accounts
 acmeeh-admin eab revoke <EAB>                            # Revoke credential
 acmeeh-admin eab add-identifier <EAB> <IDENTIFIER>     # Link an allowed identifier
@@ -654,7 +654,7 @@ acmeeh-admin certificates search --fingerprint <SHA256_HEX>       # Filter by fi
 acmeeh-admin certificates search --all --limit 100                # Every page
 acmeeh-admin certificates get <SERIAL>                             # Get by serial number
 acmeeh-admin certificates get-by-fingerprint <SHA256_HEX>          # Get by fingerprint
-acmeeh-admin certificates pem <SERIAL>                             # Print the PEM chain, whatever --format is (server newer than 2.4.3)
+acmeeh-admin certificates pem <SERIAL>                             # Print the PEM chain, whatever --format is (ACMEEH 2.5.0 or newer)
 acmeeh-admin certificates pem <SERIAL> -o chain.pem                # Write it to a file
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --dry-run  # Preview
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 4 # Preview, confirm, revoke
@@ -669,7 +669,7 @@ acmeeh-admin notifications list --status failed           # Filter by status
 acmeeh-admin notifications list --limit 20 --offset 40    # Paginate results
 acmeeh-admin notifications list --all                    # Every page
 acmeeh-admin notifications retry                          # Retry all failed notifications
-acmeeh-admin notifications retry <NOTIFICATION>           # Retry a single one (server newer than 2.4.3)
+acmeeh-admin notifications retry <NOTIFICATION>           # Retry a single one (ACMEEH 2.5.0 or newer)
 acmeeh-admin notifications purge                          # Purge sent notifications (30 days)
 acmeeh-admin notifications purge --days 7                 # Purge older than 7 days
 ```
@@ -677,7 +677,7 @@ acmeeh-admin notifications purge --days 7                 # Purge older than 7 d
 #### `crl` — CRL Management
 
 ```bash
-acmeeh-admin crl status                          # Show the state of the CRL (server newer than 2.4.3)
+acmeeh-admin crl status                          # Show the state of the CRL (ACMEEH 2.5.0 or newer)
 acmeeh-admin crl rebuild                         # Force a CRL rebuild
 ```
 
@@ -696,7 +696,7 @@ acmeeh-admin ca test-sign                        # Check that the CA can sign (w
 acmeeh-admin ca test-sign --yes                  # Without confirmation (scripting)
 ```
 
-> Needs an ACMEEH server newer than 2.4.3. Each run issues a real one-day certificate that ACMEEH does not store. The command exits with code 1 when the CA fails.
+> Needs ACMEEH 2.5.0 or newer. Each run issues a real one-day certificate that ACMEEH does not store. The command exits with code 1 when the CA fails.
 
 #### `system` (Statistics and Server State)
 
@@ -705,7 +705,7 @@ acmeeh-admin system stats                        # Accounts, orders and certific
 acmeeh-admin system status                       # Version, circuit breaker, database pool and workers of the process that answers
 ```
 
-> The `system` commands need an ACMEEH server newer than 2.4.3.
+> The `system` commands need ACMEEH 2.5.0 or newer.
 
 ### Output Formats
 
