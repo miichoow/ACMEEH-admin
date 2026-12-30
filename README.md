@@ -183,6 +183,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get(account_id) -> dict`                                                                                                           | Get a single ACME account by ID, including contacts, EAB kid, and assigned CSR profile (if any).                       |
 | `list_authorizations(account_id, *, status, limit, offset) -> list[dict]` | List one page of the authorizations of an account. Needs an ACMEEH newer than 2.5.0. |
 | `list_all_authorizations(account_id, *, status, limit) -> list[dict]` | Fetch every page of them (`limit` sets the page size). |
+| `check_identifier(account_id, value, *, type=None) -> dict` | Tell whether an account may order a name: `allowed` (bool) and `problems`, each with a `rule` and a `detail`. Needs an ACMEEH newer than 2.5.0. |
 | `set_contacts(account_id, contacts, *, description=None) -> dict` | Replace every contact, for example with `["mailto:ops@example.com"]`. An empty list removes them, unless the server requires one. Needs an ACMEEH newer than 2.5.0. |
 | `revoke(account_id, *, reason=None, description=None) -> dict` | Revoke an account. Its certificates stay valid. |
 
@@ -579,6 +580,7 @@ acmeeh-admin accounts list --limit 50 --offset 0            # Paginate results
 acmeeh-admin accounts list --all                           # Every page
 acmeeh-admin accounts get <ACCOUNT>                      # Get a single account
 acmeeh-admin accounts authorizations <ACCOUNT> --status valid --all  # Names the account can use without a new challenge (ACMEEH newer than 2.5.0)
+acmeeh-admin accounts check-identifier <ACCOUNT> www.example.com  # May it order this name? Exits with code 1 if not (ACMEEH newer than 2.5.0)
 acmeeh-admin accounts set-contacts <ACCOUNT> mailto:ops@example.com mailto:pki@example.com  # Replace every contact (ACMEEH newer than 2.5.0)
 acmeeh-admin accounts set-contacts <ACCOUNT> --clear        # Remove every contact
 acmeeh-admin accounts revoke <ACCOUNT> --reason "retired host"  # Revoke (with confirmation, or --yes)
@@ -816,7 +818,7 @@ Commands that return structured data (`create`, `get`, `list`, `search`, `me`, `
 | Code | Meaning |
 |------|---------|
 | `0`  | Success |
-| `1`  | Error — API error, connection failure, certificates that `bulk-revoke` could not revoke (listed under `errors`), a notification that `notifications retry <NOTIFICATION>` could not send, unreadable config file, or missing configuration |
+| `1`  | Error — API error, connection failure, certificates that `bulk-revoke` could not revoke (listed under `errors`), a notification that `notifications retry <NOTIFICATION>` could not send, a name that `accounts check-identifier` refuses, unreadable config file, or missing configuration |
 | `2`  | Usage error — invalid option or argument (for example an unknown `--status`, invalid JSON for `FILTER_JSON`, or `users update` with nothing to update) |
 
 All API errors and connection failures are caught by the `handle_errors` decorator and printed to stderr before exiting with code 1. Missing server URL also exits with code 1.

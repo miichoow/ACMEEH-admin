@@ -129,6 +129,18 @@ class AccountsResource(BaseResource):
             limit=limit,
         )
 
+    def check_identifier(
+        self, account_id: str, value: str, *, type: str | None = None
+    ) -> dict[str, Any]:
+        """Tell whether an account may order a name: ``allowed`` and ``problems``.
+
+        *type* is ``"dns"`` or ``"ip"``; the server works it out by default.
+        """
+        return self._http.get(
+            f"/accounts/{quote_segment(account_id)}/check-identifier",
+            params={"value": value, "type": type},
+        ).json()
+
     def set_contacts(
         self,
         account_id: str,

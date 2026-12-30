@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from typing import Any
 
 import click
@@ -17,7 +18,7 @@ from acmeeh_admin.cli._helpers import (
     pass_client,
     yes_option,
 )
-from acmeeh_admin.cli.output import output
+from acmeeh_admin.cli.output import display, output
 from acmeeh_admin.client import AcmeehAdminClient
 
 
@@ -141,6 +142,48 @@ def authorizations(
         fmt,
         columns=["id", "identifier", "status", "expires", "created_at"],
     )
+
+
+@accounts.command("check-identifier")
+@click.argument("account_id", metavar="ACCOUNT")
+@click.argument("value", metavar="NAME")
+@click.option(
+    "--type",
+    "identifier_type",
+    type=click.Choice(["dns", "ip"]),
+    default=None,
+    help="Type of NAME (default: worked out by the server)",
+)
+@handle_errors
+@pass_client
+@click.pass_context
+def check_identifier(
+    ctx,
+    client: AcmeehAdminClient,
+    account_id: str,
+    value: str,
+    identifier_type: str | None,
+):
+    """Tell whether ACCOUNT may order a certificate for NAME, and if not, why.
+
+    NAME is a domain, a wildcard or an IP address. Exits with code 1 when it is
+    refused.
+    """
+    account_id = client.resolve.account(account_id)
+    data = client.accounts.check_identifier(
+        account_id, value, **given(type=identifier_type)
+    )
+    if get_format(ctx) == "json":
+        output(data, "json")
+    else:
+        click.echo(
+            f"{display(data['identifier']['value'])}: "
+            + ("allowed" if data["allowed"] else "refused")
+        )
+        for problem in data["problems"]:
+            click.echo(f"  {problem['rule']}: {display(problem['detail'])}")
+    if not data["allowed"]:
+        sys.exit(1)
 
 
 @accounts.command("set-contacts")
