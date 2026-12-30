@@ -154,7 +154,8 @@ The client exposes the following resource objects, each mapping to a group of Ad
 
 | Method                                            | Description                                                            |
 |---------------------------------------------------|------------------------------------------------------------------------|
-| `list() -> list[dict]`                            | List all admin users.                                                  |
+| `list(*, limit, offset) -> list[dict]` | List admin users. |
+| `list_all(*, limit) -> list[dict]` | Fetch every page of admin users (`limit` sets the page size). |
 | `create(username, email, role="auditor") -> dict` | Create a new admin user. Response includes the generated password.     |
 | `get(user_id) -> dict`                            | Get a specific admin user by ID.                                       |
 | `update(user_id, **kwargs) -> dict`               | Update an admin user. Accepts `enabled` (bool) and `role` (str).       |
@@ -167,7 +168,8 @@ The client exposes the following resource objects, each mapping to a group of Ad
 
 | Method | Description |
 |--------|-------------|
-| `list() -> list[dict]` | List the admin logins blocked after too many failures: `key` and `remaining_seconds`. |
+| `list(*, limit, offset) -> list[dict]` | List the admin logins blocked after too many failures: `key` and `remaining_seconds`. |
+| `list_all(*, limit) -> list[dict]` | Fetch every page of lockouts (`limit` sets the page size). |
 | `clear(key) -> None` | Lift a lockout before it runs out. `key` is `<IP address>:<username>`, as listed. |
 
 > Needs ACMEEH 2.5.0 or newer.
@@ -252,7 +254,8 @@ The client exposes the following resource objects, each mapping to a group of Ad
 
 | Method                                                           | Description                                                          |
 |------------------------------------------------------------------|----------------------------------------------------------------------|
-| `list() -> list[dict]`                                           | List all CSR profiles.                                               |
+| `list(*, limit, offset) -> list[dict]` | List CSR profiles. |
+| `list_all(*, limit) -> list[dict]` | Fetch every page of CSR profiles (`limit` sets the page size). |
 | `create(name, profile_data, description="") -> dict`             | Create a new CSR profile. `profile_data` is a dict of profile rules. |
 | `get(profile_id) -> dict`                                        | Get a specific CSR profile with associated accounts.                 |
 | `update(profile_id, name, profile_data, description="") -> dict` | Update a CSR profile (full replacement).                             |
@@ -377,11 +380,11 @@ Error attributes:
 
 List endpoints that support pagination return data via a `PaginatedIterator` internally. The resource methods handle this transparently — `list()` methods return the first page, while `list_all()` (where available) collects all pages into a flat list.
 
-The listings of `client.eab` and `client.identifiers` return everything unless you pass `limit` or `offset`. Their filters and pages need an ACMEEH newer than 2.5.0: an older server ignores them and returns the whole list.
+The listings of `client.eab`, `client.identifiers`, `client.users`, `client.profiles` and `client.lockouts` return everything unless you pass `limit` or `offset`. Their filters and pages need an ACMEEH newer than 2.5.0: an older server ignores them and returns the whole list.
 
 The pagination follows the `Link: <url>;rel="next"` header convention. Only the query string of the link is used: every request is sent to the configured `base_url`, so pagination keeps working behind a reverse proxy that makes the server advertise an internal host name, and the bearer token is never sent to the host named in a link. `PaginatedIterator` implements the Python iterator protocol — each call to `__next__()` fetches the next page and returns its items as a list. The `collect()` method fetches all pages and returns a flat list.
 
-> **Note:** `list_all()` is available on `client.audit`, `client.accounts`, `client.orders`, `client.notifications`, `client.eab` and `client.identifiers`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. ACMEEH before 2.3 sends wrong links: these methods and `--all` work around it, but a cursor passed by hand (`audit list --cursor`, `list_page()`) skips entries there. In the CLI, `--all` does the same for `audit list`, `accounts list`, `orders list`, `notifications list` and `certificates search`.
+> **Note:** `list_all()` is available on `client.audit`, `client.accounts`, `client.orders`, `client.notifications`, `client.eab`, `client.identifiers`, `client.users`, `client.profiles` and `client.lockouts`; certificates use `client.certificates.search_all()`. ACMEEH before 2.3 sends wrong links: these methods and `--all` work around it, but a cursor passed by hand (`audit list --cursor`, `list_page()`) skips entries there. In the CLI, every list command and `certificates search` have `--all`.
 
 ### Thread Safety
 
@@ -537,6 +540,7 @@ acmeeh-admin eab assign-profile web-prod-01 web-server
 
 ```bash
 acmeeh-admin users list                          # List all admin users
+acmeeh-admin users list --limit 50 --offset 50   # Paginate results (ACMEEH newer than 2.5.0; also for profiles and lockouts)
 acmeeh-admin users create <USERNAME> <EMAIL>     # Create user (default role: auditor)
 acmeeh-admin users create <USERNAME> <EMAIL> --role admin
 acmeeh-admin users get <USER>                 # Get user details

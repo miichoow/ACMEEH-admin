@@ -24,6 +24,9 @@ LISTINGS = [
         "identifiers.list_all_for_account",
         ("a1",),
     ),
+    ("/users", "users.list", "users.list_all", ()),
+    ("/csr-profiles", "profiles.list", "profiles.list_all", ()),
+    ("/login-lockouts", "lockouts.list", "lockouts.list_all", ()),
 ]
 FILTERS = [
     (

@@ -12,9 +12,15 @@ from acmeeh_admin.resources._base import BaseResource
 class UsersResource(BaseResource):
     """CRUD operations on admin users."""
 
-    def list(self) -> builtins.list[dict[str, Any]]:
-        """List all admin users."""
-        return self._http.get("/users").json()
+    def list(
+        self, *, limit: int | None = None, offset: int | None = None
+    ) -> builtins.list[dict[str, Any]]:
+        """List the admin users: all of them without *limit* and *offset*."""
+        return self._list("/users", limit=limit, offset=offset)
+
+    def list_all(self, *, limit: int | None = None) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of admin users (``limit`` sets the page size)."""
+        return self._list_all("/users", limit=limit)
 
     def create(
         self,

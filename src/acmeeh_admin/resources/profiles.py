@@ -12,9 +12,15 @@ from acmeeh_admin.resources._base import BaseResource
 class ProfilesResource(BaseResource):
     """CSR profile management and account assignment."""
 
-    def list(self) -> builtins.list[dict[str, Any]]:
-        """List all CSR profiles."""
-        return self._http.get("/csr-profiles").json()
+    def list(
+        self, *, limit: int | None = None, offset: int | None = None
+    ) -> builtins.list[dict[str, Any]]:
+        """List the CSR profiles: all of them without *limit* and *offset*."""
+        return self._list("/csr-profiles", limit=limit, offset=offset)
+
+    def list_all(self, *, limit: int | None = None) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of CSR profiles (``limit`` sets the page size)."""
+        return self._list_all("/csr-profiles", limit=limit)
 
     def create(
         self,

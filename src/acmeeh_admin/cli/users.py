@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import click
 
 from acmeeh_admin.cli._helpers import (
     get_format,
     handle_errors,
+    page_options,
     pass_client,
     yes_option,
 )
@@ -35,12 +38,14 @@ def users():
 
 
 @users.command("list")
+@page_options
 @handle_errors
 @pass_client
 @click.pass_context
-def list_users(ctx, client: AcmeehAdminClient):
-    """List all admin users."""
-    data = client.users.list()
+def list_users(ctx, client: AcmeehAdminClient, page: dict[str, Any], fetch_all: bool):
+    """List admin users, all of them without --limit and --offset."""
+    method = client.users.list_all if fetch_all else client.users.list
+    data = method(**page)
     output(
         data, get_format(ctx), columns=["id", "username", "email", "role", "enabled"]
     )

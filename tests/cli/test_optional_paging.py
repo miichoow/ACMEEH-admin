@@ -20,6 +20,9 @@ LISTINGS = [
         "identifiers.list_all_for_account",
         ("account-id",),
     ),
+    ("users list", "users.list", "users.list_all", ()),
+    ("profiles list", "profiles.list", "profiles.list_all", ()),
+    ("lockouts list", "lockouts.list", "lockouts.list_all", ()),
 ]
 FILTERS = [
     (

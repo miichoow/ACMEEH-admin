@@ -11,6 +11,7 @@ from acmeeh_admin.cli._helpers import (
     get_format,
     handle_errors,
     json_object,
+    page_options,
     pass_client,
     yes_option,
 )
@@ -24,12 +25,16 @@ def profiles():
 
 
 @profiles.command("list")
+@page_options
 @handle_errors
 @pass_client
 @click.pass_context
-def list_profiles(ctx, client: AcmeehAdminClient):
-    """List all CSR profiles."""
-    data = client.profiles.list()
+def list_profiles(
+    ctx, client: AcmeehAdminClient, page: dict[str, Any], fetch_all: bool
+):
+    """List CSR profiles, all of them without --limit and --offset."""
+    method = client.profiles.list_all if fetch_all else client.profiles.list
+    data = method(**page)
     output(data, get_format(ctx), columns=["id", "name", "description", "created_at"])
 
 
