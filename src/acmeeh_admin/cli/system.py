@@ -43,7 +43,11 @@ def timeseries(ctx, client: AcmeehAdminClient, since: str | None, until: str | N
     """Count the orders and certificates of each day, by default for 30 days."""
     data = client.system.get_timeseries(**given(since=since, until=until))
     fmt = get_format(ctx)
-    output(data["days"] if fmt == "table" else data, fmt)
+    if fmt != "table":
+        output(data, fmt)
+        return
+    # The server sorts the fields by name.
+    output([{"date": day["date"], **day} for day in data["days"]], fmt)
 
 
 @system.command()
