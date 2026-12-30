@@ -63,6 +63,25 @@ class CertificatesResource(BaseResource):
             slow=True,
         ).json()
 
+    def request_renewal(
+        self,
+        filter: dict[str, Any],
+        *,
+        dry_run: bool = False,
+        confirm_count: int | None = None,
+        description: str | None = None,
+    ) -> dict[str, Any]:
+        """Ask the ACME clients to renew the matching certificates now, through ARI.
+
+        *filter*, *dry_run* and *confirm_count* work as in :meth:`bulk_revoke`.
+        """
+        body: dict[str, Any] = {"filter": filter, "dry_run": dry_run}
+        if confirm_count is not None:
+            body["confirm_count"] = confirm_count
+        return self._http.post(
+            "/certificates/request-renewal", json=with_description(body, description)
+        ).json()
+
     def get_pem(self, serial: str) -> str:
         """Download the PEM chain that the ACME client received, leaf first."""
         return self._http.get_text(

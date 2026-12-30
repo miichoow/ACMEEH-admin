@@ -196,6 +196,59 @@ def revoke(
     output(data, get_format(ctx))
 
 
+def _resolve_filter(
+    client: AcmeehAdminClient, filter_json: dict[str, Any]
+) -> dict[str, Any]:
+    """Refuse an empty filter and replace the reference of an account by its ID."""
+    if not filter_json:
+        raise click.UsageError(
+            "FILTER_JSON must be a non-empty JSON object, e.g. "
+            '\'{"domain": "example.com"}\''
+        )
+    account = filter_json.get("account_id")
+    if isinstance(account, str):
+        return {**filter_json, "account_id": client.resolve.account(account)}
+    return filter_json
+
+
+@certificates.command("request-renewal")
+@click.argument("filter_json", callback=json_object)
+@click.option("--dry-run", is_flag=True, help="Only count the certificates")
+@description_option
+@yes_option
+@handle_errors
+@pass_client
+@click.pass_context
+def request_renewal(
+    ctx,
+    client: AcmeehAdminClient,
+    filter_json: dict[str, Any],
+    dry_run: bool,
+    description: str | None,
+    yes: bool,
+):
+    """Ask the ACME clients to renew certificates now. FILTER_JSON is a JSON object.
+
+    The certificates stay valid. Only the clients that support ARI see the
+    request, at their next check. A dry run is always made first, as with
+    bulk-revoke.
+    """
+    filter_json = _resolve_filter(client, filter_json)
+    preview = client.certificates.request_renewal(filter_json, dry_run=True)
+    count = int(preview["matching_certificates"])
+    if dry_run or count == 0:
+        output(preview, get_format(ctx))
+        return
+    if not yes:
+        click.confirm(
+            f"Ask for the renewal of {count} certificate(s)?", abort=True, err=True
+        )
+    data = client.certificates.request_renewal(
+        filter_json, confirm_count=count, **given(description=description)
+    )
+    output(data, get_format(ctx))
+
+
 @certificates.command("bulk-revoke")
 @click.argument("filter_json", callback=json_object)
 @click.option("--reason", type=int, default=None, help="Revocation reason code")
@@ -219,16 +272,7 @@ def bulk_revoke(
     anything is revoked. Exits with code 1 when some of the matching
     certificates were not revoked.
     """
-    if not filter_json:
-        raise click.UsageError(
-            "FILTER_JSON must be a non-empty JSON object, e.g. "
-            '\'{"domain": "example.com"}\''
-        )
-
-    account = filter_json.get("account_id")
-    if isinstance(account, str):
-        filter_json = {**filter_json, "account_id": client.resolve.account(account)}
-
+    filter_json = _resolve_filter(client, filter_json)
     preview = client.certificates.bulk_revoke(filter_json, reason=reason, dry_run=True)
     if dry_run:
         output(preview, get_format(ctx))
