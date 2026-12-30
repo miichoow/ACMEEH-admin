@@ -6,7 +6,14 @@ from typing import Any
 
 import click
 
-from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli._helpers import (
+    description_option,
+    get_format,
+    given,
+    handle_errors,
+    pass_client,
+    yes_option,
+)
 from acmeeh_admin.cli.output import display, output
 from acmeeh_admin.client import AcmeehAdminClient
 
@@ -18,7 +25,7 @@ def _names(order: dict[str, Any]) -> str:
 
 @click.group()
 def orders():
-    """Inspect ACME orders."""
+    """Inspect and cancel ACME orders."""
 
 
 @orders.command("list")
@@ -125,3 +132,21 @@ def get(ctx, client: AcmeehAdminClient, order_id: str):
         # Below the table, which would cut them.
         click.echo("\nValidation errors:")
         click.echo("\n".join(errors))
+
+
+@orders.command()
+@click.argument("order_id", metavar="ORDER")
+@description_option
+@yes_option
+@handle_errors
+@pass_client
+@click.pass_context
+def cancel(
+    ctx, client: AcmeehAdminClient, order_id: str, description: str | None, yes: bool
+):
+    """Cancel a pending or ready order."""
+    if not yes:
+        click.confirm("Cancel this order? This cannot be undone.", abort=True, err=True)
+    data = client.orders.cancel(order_id, **given(description=description))
+    fmt = get_format(ctx)
+    output({**data, "identifiers": _names(data)} if fmt == "table" else data, fmt)

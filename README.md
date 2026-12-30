@@ -190,6 +190,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list(*, status, account_id, domain, created_before, created_after, limit, offset) -> list[dict]` | List ACME orders, newest first. `status` is one of `pending`, `ready`, `processing`, `valid`, `invalid`. `domain` matches one identifier of the order exactly. Dates are ISO 8601. |
 | `list_all(*, status, account_id, domain, created_before, created_after, limit) -> list[dict]` | Fetch every page of orders (`limit` sets the page size). |
 | `get(order_id) -> dict` | Get one order with its `authorizations`, their `challenges` and the `error` of each failed validation. |
+| `cancel(order_id, *, description=None) -> dict` | Cancel a `pending` or `ready` order. The account can still place others. Needs an ACMEEH newer than 2.5.0. |
 
 > Needs ACMEEH 2.5.0 or newer.
 
@@ -567,6 +568,7 @@ acmeeh-admin orders list --account-id <ACCOUNT>           # Orders of one accoun
 acmeeh-admin orders list --limit 50 --offset 50           # Paginate results
 acmeeh-admin orders list --all                            # Every page
 acmeeh-admin orders get <ORDER>                           # Challenges of an order and why they failed
+acmeeh-admin orders cancel <ORDER> -d "INC-1234"          # Cancel a pending or ready order (with confirmation, or --yes; ACMEEH newer than 2.5.0)
 ```
 
 > The `orders` commands need ACMEEH 2.5.0 or newer.
@@ -609,7 +611,7 @@ acmeeh-admin eab get-profile <EAB>                        # Get assigned CSR pro
 
 In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to created accounts, revoked ones included.
 
-`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account` and `accounts revoke`.
+`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account`, `accounts revoke` and `orders cancel`.
 
 > These features need an ACMEEH server with migration `013_eab_lifecycle`. An older server silently ignores `--description` and `--max-accounts` on `eab create`.
 
