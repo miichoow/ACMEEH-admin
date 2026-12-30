@@ -136,7 +136,8 @@ class _FileOnFirstWrite:
 
     def write(self, data: bytes) -> int:
         if self._file is None:
-            self._file = open(self._path, "wb")
+            # The caller closes it: see close().
+            self._file = open(self._path, "wb")  # noqa: SIM115
         return self._file.write(data)
 
     def close(self) -> None:
