@@ -170,7 +170,7 @@ def export(
         account_id = client.resolve.account(account_id)
     filters = given(account_id=account_id, **filters)
     if output_file is None:
-        stdout = click.get_binary_stream("stdout")
+        stdout = sys.stdout.buffer
         client.certificates.export(stdout, format=export_format, **filters)
         stdout.flush()
         return
