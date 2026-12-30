@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from typing import Any
 
 import click
@@ -80,11 +81,17 @@ def get(ctx, client: AcmeehAdminClient, user_id: str):
 @click.argument("user_id", metavar="USER")
 @click.option("--enabled/--disabled", default=None, help="Enable or disable the user")
 @click.option("--role", default=None, help="New role: admin or auditor")
+@click.option("--email", default=None, help="New e-mail address")
 @handle_errors
 @pass_client
 @click.pass_context
 def update(
-    ctx, client: AcmeehAdminClient, user_id: str, enabled: bool | None, role: str | None
+    ctx,
+    client: AcmeehAdminClient,
+    user_id: str,
+    enabled: bool | None,
+    role: str | None,
+    email: str | None,
 ):
     """Update an admin user."""
     kwargs: dict[str, object] = {}
@@ -92,13 +99,23 @@ def update(
         kwargs["enabled"] = enabled
     if role is not None:
         kwargs["role"] = role
+    if email is not None:
+        kwargs["email"] = email
     if not kwargs:
         raise click.UsageError(
-            "Nothing to update: pass --enabled/--disabled and/or --role."
+            "Nothing to update: pass --enabled/--disabled, --role or --email."
         )
     user_id = client.resolve.user(user_id)
     data = client.users.update(user_id, **kwargs)
     output(data, get_format(ctx))
+    if email is not None and data.get("email") != email:
+        # ACMEEH up to 2.5.0 ignores the field and answers with the user as it was.
+        click.echo(
+            "Error: the server did not change the e-mail address; "
+            "it needs an ACMEEH newer than 2.5.0.",
+            err=True,
+        )
+        sys.exit(1)
 
 
 @users.command()

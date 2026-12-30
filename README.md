@@ -158,7 +158,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list_all(*, limit) -> list[dict]` | Fetch every page of admin users (`limit` sets the page size). |
 | `create(username, email, role="auditor") -> dict` | Create a new admin user. Response includes the generated password.     |
 | `get(user_id) -> dict`                            | Get a specific admin user by ID.                                       |
-| `update(user_id, **kwargs) -> dict`               | Update an admin user. Accepts `enabled` (bool) and `role` (str).       |
+| `update(user_id, **kwargs) -> dict` | Update an admin user. Accepts `enabled` (bool), `role` (str) and `email` (str). `email` needs an ACMEEH newer than 2.5.0: an older server ignores it and returns the user unchanged. |
 | `delete(user_id) -> None`                         | Delete an admin user.                                                  |
 | `revoke_sessions(user_id) -> dict` | Invalidate every token of a user, who stays enabled and keeps the same password. Needs ACMEEH 2.5.0 or newer. |
 | `me() -> dict`                                    | Get the current (authenticated) user's profile.                        |
@@ -547,6 +547,7 @@ acmeeh-admin users get <USER>                 # Get user details
 acmeeh-admin users update <USER> --role admin # Update user role
 acmeeh-admin users update <USER> --enabled    # Enable user
 acmeeh-admin users update <USER> --disabled   # Disable user
+acmeeh-admin users update <USER> --email new@example.com  # Change the e-mail address (ACMEEH newer than 2.5.0)
 acmeeh-admin users delete <USER>              # Delete user (with confirmation)
 acmeeh-admin users delete <USER> --yes        # Delete without confirmation (scripting)
 acmeeh-admin users revoke-sessions <USER>        # Invalidate all their tokens, e.g. after a lost laptop (ACMEEH 2.5.0 or newer)
