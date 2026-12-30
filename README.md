@@ -99,7 +99,7 @@ from acmeeh_admin import (
     AcmeehInvalidArgumentError, # Argument that cannot be sent (a ValueError)
     AcmeehLookupError,          # Name that matches no object, or several
     AcmeehExportTruncatedWarning,  # Warning: the server cut an audit export
-    __version__,                # Package version string (e.g. "1.3.0")
+    __version__,                # Package version string (e.g. "1.4.0")
 )
 ```
 
@@ -158,11 +158,11 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list_all(*, limit) -> list[dict]` | Fetch every page of admin users (`limit` sets the page size). |
 | `create(username, email, role="auditor") -> dict` | Create a new admin user. Response includes the generated password.     |
 | `get(user_id) -> dict`                            | Get a specific admin user by ID.                                       |
-| `update(user_id, **kwargs) -> dict` | Update an admin user. Accepts `enabled` (bool), `role` (str) and `email` (str). `email` needs an ACMEEH newer than 2.5.0: an older server ignores it and returns the user unchanged. |
+| `update(user_id, **kwargs) -> dict` | Update an admin user. Accepts `enabled` (bool), `role` (str) and `email` (str). `email` needs ACMEEH 2.6.0 or newer: an older server ignores it and returns the user unchanged. |
 | `delete(user_id) -> None`                         | Delete an admin user.                                                  |
 | `revoke_sessions(user_id) -> dict` | Invalidate every token of a user, who stays enabled and keeps the same password. Needs ACMEEH 2.5.0 or newer. |
 | `me() -> dict`                                    | Get the current (authenticated) user's profile.                        |
-| `reset_password(user_id=None) -> dict` | Reset a password and return the user with the new one. Without `user_id`, it is your own. Resetting another user's needs an ACMEEH newer than 2.5.0. |
+| `reset_password(user_id=None) -> dict` | Reset a password and return the user with the new one. Without `user_id`, it is your own. Resetting another user's needs ACMEEH 2.6.0 or newer. |
 
 #### `client.lockouts` (Login Lockouts)
 
@@ -181,10 +181,10 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list(*, status, eab_only, eab_kid, contact, created_before, created_after, limit, offset) -> list[dict]`                           | List ACME accounts with optional filters. `status` is one of `valid`, `deactivated`, `revoked`. Dates are ISO 8601.    |
 | `list_all(*, status, eab_only, eab_kid, contact, created_before, created_after, limit) -> list[dict]` | Fetch every page of accounts (`limit` sets the page size). |
 | `get(account_id) -> dict`                                                                                                           | Get a single ACME account by ID, including contacts, EAB kid, and assigned CSR profile (if any).                       |
-| `list_authorizations(account_id, *, status, limit, offset) -> list[dict]` | List one page of the authorizations of an account. Needs an ACMEEH newer than 2.5.0. |
+| `list_authorizations(account_id, *, status, limit, offset) -> list[dict]` | List one page of the authorizations of an account. Needs ACMEEH 2.6.0 or newer. |
 | `list_all_authorizations(account_id, *, status, limit) -> list[dict]` | Fetch every page of them (`limit` sets the page size). |
-| `check_identifier(account_id, value, *, type=None) -> dict` | Tell whether an account may order a name: `allowed` (bool) and `problems`, each with a `rule` and a `detail`. Needs an ACMEEH newer than 2.5.0. |
-| `set_contacts(account_id, contacts, *, description=None) -> dict` | Replace every contact, for example with `["mailto:ops@example.com"]`. An empty list removes them, unless the server requires one. Needs an ACMEEH newer than 2.5.0. |
+| `check_identifier(account_id, value, *, type=None) -> dict` | Tell whether an account may order a name: `allowed` (bool) and `problems`, each with a `rule` and a `detail`. Needs ACMEEH 2.6.0 or newer. |
+| `set_contacts(account_id, contacts, *, description=None) -> dict` | Replace every contact, for example with `["mailto:ops@example.com"]`. An empty list removes them, unless the server requires one. Needs ACMEEH 2.6.0 or newer. |
 | `revoke(account_id, *, reason=None, description=None) -> dict` | Revoke an account. Its certificates stay valid. |
 
 > Auditor-role tokens receive a redacted view (no full JWK, only the thumbprint).
@@ -196,7 +196,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list(*, status, account_id, domain, created_before, created_after, limit, offset) -> list[dict]` | List ACME orders, newest first. `status` is one of `pending`, `ready`, `processing`, `valid`, `invalid`. `domain` matches one identifier of the order exactly. Dates are ISO 8601. |
 | `list_all(*, status, account_id, domain, created_before, created_after, limit) -> list[dict]` | Fetch every page of orders (`limit` sets the page size). |
 | `get(order_id) -> dict` | Get one order with its `authorizations`, their `challenges` and the `error` of each failed validation. |
-| `cancel(order_id, *, description=None) -> dict` | Cancel a `pending` or `ready` order. The account can still place others. Needs an ACMEEH newer than 2.5.0. |
+| `cancel(order_id, *, description=None) -> dict` | Cancel a `pending` or `ready` order. The account can still place others. Needs ACMEEH 2.6.0 or newer. |
 
 > Needs ACMEEH 2.5.0 or newer.
 
@@ -206,7 +206,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 |--------|-------------|
 | `deactivate(authorization_id, *, description=None) -> dict` | Deactivate a `pending` or `valid` authorization, so that the account has to prove control of the name again. Certificates already issued stay valid. |
 
-> Needs an ACMEEH newer than 2.5.0.
+> Needs ACMEEH 2.6.0 or newer.
 
 #### `client.audit` — Audit Log
 
@@ -271,21 +271,21 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method                                                    | Description                                                                                                                    |
 |-----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
 | `search(**filters) -> list[dict]`                         | Search certificates. Filters: `account_id`, `serial`, `fingerprint`, `status`, `domain`, `eab_kid`, `public_key_fingerprint`, `expiring_before`, `issued_before`, `issued_after`, `limit`, `offset`. |
-| `export(file, *, format="ndjson", **filters) -> None` | Write every matching certificate, without its PEM, to a file opened in binary mode, as `"ndjson"` or `"csv"`. Takes the filters of `search()` except `limit` and `offset`. Raises `AcmeehConnectionError` when the transfer is interrupted, or when fewer certificates arrive than the server announced; the file is then incomplete. Needs an ACMEEH newer than 2.5.0. |
+| `export(file, *, format="ndjson", **filters) -> None` | Write every matching certificate, without its PEM, to a file opened in binary mode, as `"ndjson"` or `"csv"`. Takes the filters of `search()` except `limit` and `offset`. Raises `AcmeehConnectionError` when the transfer is interrupted, or when fewer certificates arrive than the server announced; the file is then incomplete. Needs ACMEEH 2.6.0 or newer. |
 | `get_by_serial(serial) -> dict`                           | Get a certificate by serial number.                                                                                            |
 | `get_by_fingerprint(fingerprint) -> dict`                 | Get a certificate by SHA-256 fingerprint (hex).                                                                                |
-| `get_by_id(certificate_id) -> dict` | Get a certificate by its ID, which is the `certificate_id` of an order. Needs an ACMEEH newer than 2.5.0. |
+| `get_by_id(certificate_id) -> dict` | Get a certificate by its ID, which is the `certificate_id` of an order. Needs ACMEEH 2.6.0 or newer. |
 | `get_pem(serial) -> str` | Download the PEM chain that the ACME client received, leaf first. Needs ACMEEH 2.5.0 or newer. |
-| `revoke(serial, *, reason=None, description=None) -> dict` | Revoke one certificate and return it. `reason` is an RFC 5280 revocation reason code. Needs an ACMEEH newer than 2.5.0. |
+| `revoke(serial, *, reason=None, description=None) -> dict` | Revoke one certificate and return it. `reason` is an RFC 5280 revocation reason code. Needs ACMEEH 2.6.0 or newer. |
 | `search_all(**filters) -> list[dict]`                     | Like `search()`, but follows `Link` headers and returns every page (`limit` sets the page size). |
 | `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (one of 0, 1, 2, 3, 4, 5, 9, 10; 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. |
-| `request_renewal(filter, *, dry_run=False, confirm_count=None, description=None) -> dict` | Ask the ACME clients to renew the matching certificates now, through ARI. The certificates stay valid. `filter`, `dry_run` and `confirm_count` work as in `bulk_revoke()`. Needs an ACMEEH newer than 2.5.0 with ARI enabled. |
+| `request_renewal(filter, *, dry_run=False, confirm_count=None, description=None) -> dict` | Ask the ACME clients to renew the matching certificates now, through ARI. The certificates stay valid. `filter`, `dry_run` and `confirm_count` work as in `bulk_revoke()`. Needs ACMEEH 2.6.0 or newer with ARI enabled. |
 
 > **Note:** `certificates search --fingerprint <SHA256_HEX>` filters the listing; `certificates get-by-fingerprint <SHA256_HEX>` fetches a single certificate.
 >
 > The server matches serials and fingerprints **exactly**: pass the serial as `certificates search` shows it (no zero padding, no `0x` prefix, no colons) and the fingerprint as lowercase hex without colons.
 
-> The filters `eab_kid`, `public_key_fingerprint`, `issued_before` and `issued_after` need an ACMEEH newer than 2.5.0. **An older server ignores them in a search and returns certificates that do not match.** It does refuse `public_key_fingerprint` in `bulk_revoke()`.
+> The filters `eab_kid`, `public_key_fingerprint`, `issued_before` and `issued_after` need ACMEEH 2.6.0 or newer. **An older server ignores them in a search and returns certificates that do not match.** It does refuse `public_key_fingerprint` in `bulk_revoke()`.
 
 #### `client.notifications` — Notification Management
 
@@ -295,7 +295,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list_all(*, status, limit) -> list[dict]`     | Fetch every page of notifications (`limit` sets the page size). |
 | `retry() -> dict`                              | Retry all failed notifications. Returns `{"retried": count}`.         |
 | `retry_one(notification_id) -> dict` | Send one failed notification again and return it: `status` is `sent`, or `failed` if it failed again. Needs ACMEEH 2.5.0 or newer. |
-| `send_test() -> dict` | Send a test message to the address of the current user. Returns `{"recipient": address}`. Raises `AcmeehAdminError` with status 502 and the reason when the mail server refuses it. Needs an ACMEEH newer than 2.5.0. |
+| `send_test() -> dict` | Send a test message to the address of the current user. Returns `{"recipient": address}`. Raises `AcmeehAdminError` with status 502 and the reason when the mail server refuses it. Needs ACMEEH 2.6.0 or newer. |
 | `purge(days=30) -> dict`                       | Purge sent notifications older than `days` days. Returns `{"purged": count}`. |
 
 #### `client.crl` — CRL Management
@@ -317,7 +317,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method | Description |
 |--------|-------------|
 | `test_sign() -> dict` | Have the CA sign a throwaway certificate, to check that issuance works. Raises `AcmeehAdminError` with status 502 when the CA fails. |
-| `reset_circuit_breaker(*, description=None) -> dict` | Have every server process call the CA again without waiting for the recovery timeout. Returns the `previous_state` and `state` of the process that answers; the others follow within about 5 seconds. Needs an ACMEEH newer than 2.5.0. |
+| `reset_circuit_breaker(*, description=None) -> dict` | Have every server process call the CA again without waiting for the recovery timeout. Returns the `previous_state` and `state` of the process that answers; the others follow within about 5 seconds. Needs ACMEEH 2.6.0 or newer. |
 
 > Needs ACMEEH 2.5.0 or newer. Each call to `test_sign()` issues a real one-day certificate, which ACMEEH does not store and which may count against a quota of the CA.
 
@@ -326,10 +326,10 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method | Description |
 |--------|-------------|
 | `get_stats() -> dict` | Count the accounts, orders and certificates by state. |
-| `get_timeseries(*, since=None, until=None) -> dict` | Count the orders and certificates of each day (UTC), under `days`. `since` and `until` are dates (`YYYY-MM-DD`), both included; the default is the last 30 days. Needs an ACMEEH newer than 2.5.0. |
-| `get_config() -> dict` | Get the settings of the one server process that answers: `settings`, without the secrets, and `hidden`, the names of the settings left out. Needs an ACMEEH newer than 2.5.0. |
-| `reload(*, description=None) -> dict` | Have every server process read its configuration file again. Returns the changes `applied` by the process that answers, and the sections under `restart_required`; the other processes follow within about 5 seconds. Raises `AcmeehAdminError` with status 409 when the file is not valid. Needs an ACMEEH newer than 2.5.0. |
-| `get_status() -> dict` | Get the version and the state of the CA circuit breaker, database pool, workers and hooks (`hooks` needs an ACMEEH newer than 2.5.0). Describes the one server process that answers, named by `hostname` and `pid`. |
+| `get_timeseries(*, since=None, until=None) -> dict` | Count the orders and certificates of each day (UTC), under `days`. `since` and `until` are dates (`YYYY-MM-DD`), both included; the default is the last 30 days. Needs ACMEEH 2.6.0 or newer. |
+| `get_config() -> dict` | Get the settings of the one server process that answers: `settings`, without the secrets, and `hidden`, the names of the settings left out. Needs ACMEEH 2.6.0 or newer. |
+| `reload(*, description=None) -> dict` | Have every server process read its configuration file again. Returns the changes `applied` by the process that answers, and the sections under `restart_required`; the other processes follow within about 5 seconds. Raises `AcmeehAdminError` with status 409 when the file is not valid. Needs ACMEEH 2.6.0 or newer. |
+| `get_status() -> dict` | Get the version and the state of the CA circuit breaker, database pool, workers and hooks (`hooks` needs ACMEEH 2.6.0 or newer). Describes the one server process that answers, named by `hostname` and `pid`. |
 
 > Needs ACMEEH 2.5.0 or newer.
 
@@ -389,7 +389,7 @@ Error attributes:
 
 List endpoints that support pagination return data via a `PaginatedIterator` internally. The resource methods handle this transparently — `list()` methods return the first page, while `list_all()` (where available) collects all pages into a flat list.
 
-The listings of `client.eab`, `client.identifiers`, `client.users`, `client.profiles` and `client.lockouts` return everything unless you pass `limit` or `offset`. Their filters and pages need an ACMEEH newer than 2.5.0: an older server ignores them and returns the whole list.
+The listings of `client.eab`, `client.identifiers`, `client.users`, `client.profiles` and `client.lockouts` return everything unless you pass `limit` or `offset`. Their filters and pages need ACMEEH 2.6.0 or newer: an older server ignores them and returns the whole list.
 
 The pagination follows the `Link: <url>;rel="next"` header convention. Only the query string of the link is used: every request is sent to the configured `base_url`, so pagination keeps working behind a reverse proxy that makes the server advertise an internal host name, and the bearer token is never sent to the host named in a link. `PaginatedIterator` implements the Python iterator protocol — each call to `__next__()` fetches the next page and returns its items as a list. The `collect()` method fetches all pages and returns a flat list.
 
@@ -549,20 +549,20 @@ acmeeh-admin eab assign-profile web-prod-01 web-server
 
 ```bash
 acmeeh-admin users list                          # List all admin users
-acmeeh-admin users list --limit 50 --offset 50   # Paginate results (ACMEEH newer than 2.5.0; also for profiles and lockouts)
+acmeeh-admin users list --limit 50 --offset 50   # Paginate results (ACMEEH 2.6.0 or newer; also for profiles and lockouts)
 acmeeh-admin users create <USERNAME> <EMAIL>     # Create user (default role: auditor)
 acmeeh-admin users create <USERNAME> <EMAIL> --role admin
 acmeeh-admin users get <USER>                 # Get user details
 acmeeh-admin users update <USER> --role admin # Update user role
 acmeeh-admin users update <USER> --enabled    # Enable user
 acmeeh-admin users update <USER> --disabled   # Disable user
-acmeeh-admin users update <USER> --email new@example.com  # Change the e-mail address (ACMEEH newer than 2.5.0)
+acmeeh-admin users update <USER> --email new@example.com  # Change the e-mail address (ACMEEH 2.6.0 or newer)
 acmeeh-admin users delete <USER>              # Delete user (with confirmation)
 acmeeh-admin users delete <USER> --yes        # Delete without confirmation (scripting)
 acmeeh-admin users revoke-sessions <USER>        # Invalidate all their tokens, e.g. after a lost laptop (ACMEEH 2.5.0 or newer)
 acmeeh-admin users me                            # Current user's profile
 acmeeh-admin users reset-password                # Reset current user's password (invalidates all your tokens: log in again)
-acmeeh-admin users reset-password <USER>         # Reset someone else's password and show it once (ACMEEH newer than 2.5.0)
+acmeeh-admin users reset-password <USER>         # Reset someone else's password and show it once (ACMEEH 2.6.0 or newer)
 ```
 
 #### `lockouts` (Login Lockouts)
@@ -586,9 +586,9 @@ acmeeh-admin accounts list --created-before 2026-04-01      # Created before dat
 acmeeh-admin accounts list --limit 50 --offset 0            # Paginate results
 acmeeh-admin accounts list --all                           # Every page
 acmeeh-admin accounts get <ACCOUNT>                      # Get a single account
-acmeeh-admin accounts authorizations <ACCOUNT> --status valid --all  # Names the account can use without a new challenge (ACMEEH newer than 2.5.0)
-acmeeh-admin accounts check-identifier <ACCOUNT> www.example.com  # May it order this name? Exits with code 1 if not (ACMEEH newer than 2.5.0)
-acmeeh-admin accounts set-contacts <ACCOUNT> mailto:ops@example.com mailto:pki@example.com  # Replace every contact (ACMEEH newer than 2.5.0)
+acmeeh-admin accounts authorizations <ACCOUNT> --status valid --all  # Names the account can use without a new challenge (ACMEEH 2.6.0 or newer)
+acmeeh-admin accounts check-identifier <ACCOUNT> www.example.com  # May it order this name? Exits with code 1 if not (ACMEEH 2.6.0 or newer)
+acmeeh-admin accounts set-contacts <ACCOUNT> mailto:ops@example.com mailto:pki@example.com  # Replace every contact (ACMEEH 2.6.0 or newer)
 acmeeh-admin accounts set-contacts <ACCOUNT> --clear        # Remove every contact
 acmeeh-admin accounts revoke <ACCOUNT> --reason "retired host"  # Revoke (with confirmation, or --yes)
 ```
@@ -603,7 +603,7 @@ acmeeh-admin orders list --account-id <ACCOUNT>           # Orders of one accoun
 acmeeh-admin orders list --limit 50 --offset 50           # Paginate results
 acmeeh-admin orders list --all                            # Every page
 acmeeh-admin orders get <ORDER>                           # Challenges of an order and why they failed
-acmeeh-admin orders cancel <ORDER> -d "INC-1234"          # Cancel a pending or ready order (with confirmation, or --yes; ACMEEH newer than 2.5.0)
+acmeeh-admin orders cancel <ORDER> -d "INC-1234"          # Cancel a pending or ready order (with confirmation, or --yes; ACMEEH 2.6.0 or newer)
 ```
 
 > The `orders` commands need ACMEEH 2.5.0 or newer.
@@ -614,7 +614,7 @@ acmeeh-admin orders cancel <ORDER> -d "INC-1234"          # Cancel a pending or 
 acmeeh-admin authorizations deactivate <AUTHORIZATION> -d "INC-1234"  # The account must validate the name again (with confirmation, or --yes)
 ```
 
-> Needs an ACMEEH newer than 2.5.0. Certificates already issued stay valid. `acmeeh-admin accounts authorizations <ACCOUNT>` lists the IDs.
+> Needs ACMEEH 2.6.0 or newer. Certificates already issued stay valid. `acmeeh-admin accounts authorizations <ACCOUNT>` lists the IDs.
 
 #### `audit` — Audit Log
 
@@ -636,8 +636,8 @@ acmeeh-admin audit export --since 2024-01-01 --until 2024-02-01 -o audit.json  #
 
 ```bash
 acmeeh-admin eab list                                        # List all EAB credentials
-acmeeh-admin eab list --label cluster --not-revoked          # Filter by label and state (also --kid; ACMEEH newer than 2.5.0)
-acmeeh-admin eab list --limit 50 --offset 50                 # Paginate results (ACMEEH newer than 2.5.0)
+acmeeh-admin eab list --label cluster --not-revoked          # Filter by label and state (also --kid; ACMEEH 2.6.0 or newer)
+acmeeh-admin eab list --limit 50 --offset 50                 # Paginate results (ACMEEH 2.6.0 or newer)
 acmeeh-admin eab create <KID>                                # Create EAB credential
 acmeeh-admin eab create <KID> --label "prod-01"              # Create with label
 acmeeh-admin eab create <KID> --max-accounts 3 -d "INC-1234"  # Limit the accounts, record a ticket
@@ -664,8 +664,8 @@ In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to cr
 
 ```bash
 acmeeh-admin identifiers list                              # List all allowed identifiers
-acmeeh-admin identifiers list --value www.example.com      # Is this name allowed? (exact match, also --type; ACMEEH newer than 2.5.0)
-acmeeh-admin identifiers list --limit 50 --offset 50       # Paginate results (ACMEEH newer than 2.5.0)
+acmeeh-admin identifiers list --value www.example.com      # Is this name allowed? (exact match, also --type; ACMEEH 2.6.0 or newer)
+acmeeh-admin identifiers list --limit 50 --offset 50       # Paginate results (ACMEEH 2.6.0 or newer)
 acmeeh-admin identifiers create dns "*.example.com"        # Allow a DNS identifier
 acmeeh-admin identifiers create ip 10.0.0.1                # Allow an IP identifier
 acmeeh-admin identifiers get <IDENTIFIER>                          # Get identifier details
@@ -705,18 +705,18 @@ acmeeh-admin certificates search --serial <SERIAL>                 # Filter by s
 acmeeh-admin certificates search --limit 20 --offset 40            # Paginate results
 acmeeh-admin certificates search --fingerprint <SHA256_HEX>       # Filter by fingerprint
 acmeeh-admin certificates search --all --limit 100                # Every page
-acmeeh-admin certificates search --eab-kid web-prod-01             # Accounts created with this EAB (ACMEEH newer than 2.5.0)
-acmeeh-admin certificates search --issued-after 2026-12-01 --issued-before 2027-01-01  # By issue date (ACMEEH newer than 2.5.0)
-acmeeh-admin certificates search --public-key-fingerprint <SHA256_HEX>  # Every certificate of one key (ACMEEH newer than 2.5.0)
-acmeeh-admin certificates export --as csv -o certificates.csv      # Export the inventory, with the filters of "search" (ACMEEH newer than 2.5.0)
+acmeeh-admin certificates search --eab-kid web-prod-01             # Accounts created with this EAB (ACMEEH 2.6.0 or newer)
+acmeeh-admin certificates search --issued-after 2026-12-01 --issued-before 2027-01-01  # By issue date (ACMEEH 2.6.0 or newer)
+acmeeh-admin certificates search --public-key-fingerprint <SHA256_HEX>  # Every certificate of one key (ACMEEH 2.6.0 or newer)
+acmeeh-admin certificates export --as csv -o certificates.csv      # Export the inventory, with the filters of "search" (ACMEEH 2.6.0 or newer)
 acmeeh-admin certificates export --status active | jq -r .serial_number  # NDJSON on stdout by default, whatever --format is
 acmeeh-admin certificates get <SERIAL>                             # Get by serial number
 acmeeh-admin certificates get-by-fingerprint <SHA256_HEX>          # Get by fingerprint
-acmeeh-admin certificates get-by-id <CERTIFICATE>                  # Get by ID, the certificate_id shown by "orders get" (ACMEEH newer than 2.5.0)
+acmeeh-admin certificates get-by-id <CERTIFICATE>                  # Get by ID, the certificate_id shown by "orders get" (ACMEEH 2.6.0 or newer)
 acmeeh-admin certificates pem <SERIAL>                             # Print the PEM chain, whatever --format is (ACMEEH 2.5.0 or newer)
 acmeeh-admin certificates pem <SERIAL> -o chain.pem                # Write it to a file
-acmeeh-admin certificates revoke <SERIAL> --reason 4 -d "INC-1234"  # Revoke one (with confirmation, or --yes; ACMEEH newer than 2.5.0)
-acmeeh-admin certificates request-renewal '{"issued_before":"2026-06-01"}' -d "New CA"  # Preview, confirm, ask the ARI clients to renew now (ACMEEH newer than 2.5.0)
+acmeeh-admin certificates revoke <SERIAL> --reason 4 -d "INC-1234"  # Revoke one (with confirmation, or --yes; ACMEEH 2.6.0 or newer)
+acmeeh-admin certificates request-renewal '{"issued_before":"2026-06-01"}' -d "New CA"  # Preview, confirm, ask the ARI clients to renew now (ACMEEH 2.6.0 or newer)
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --dry-run  # Preview
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 4 # Preview, confirm, revoke
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 4 --yes  # No confirmation prompt
@@ -731,7 +731,7 @@ acmeeh-admin notifications list --limit 20 --offset 40    # Paginate results
 acmeeh-admin notifications list --all                    # Every page
 acmeeh-admin notifications retry                          # Retry all failed notifications
 acmeeh-admin notifications retry <NOTIFICATION>           # Retry a single one (ACMEEH 2.5.0 or newer)
-acmeeh-admin notifications test                           # Send a test message to your own address (ACMEEH newer than 2.5.0)
+acmeeh-admin notifications test                           # Send a test message to your own address (ACMEEH 2.6.0 or newer)
 acmeeh-admin notifications purge                          # Purge sent notifications (30 days)
 acmeeh-admin notifications purge --days 7                 # Purge older than 7 days
 ```
@@ -756,7 +756,7 @@ acmeeh-admin maintenance set off                 # Disable maintenance mode
 ```bash
 acmeeh-admin ca test-sign                        # Check that the CA can sign (with confirmation)
 acmeeh-admin ca test-sign --yes                  # Without confirmation (scripting)
-acmeeh-admin ca reset-circuit-breaker            # Call the CA again at once, on every node (ACMEEH newer than 2.5.0)
+acmeeh-admin ca reset-circuit-breaker            # Call the CA again at once, on every node (ACMEEH 2.6.0 or newer)
 ```
 
 > Needs ACMEEH 2.5.0 or newer. Each run issues a real one-day certificate that ACMEEH does not store. The command exits with code 1 when the CA fails.
@@ -765,11 +765,11 @@ acmeeh-admin ca reset-circuit-breaker            # Call the CA again at once, on
 
 ```bash
 acmeeh-admin system stats                        # Accounts, orders and certificates by state
-acmeeh-admin system timeseries                   # Orders and certificates per day, last 30 days (ACMEEH newer than 2.5.0)
+acmeeh-admin system timeseries                   # Orders and certificates per day, last 30 days (ACMEEH 2.6.0 or newer)
 acmeeh-admin system timeseries --since 2027-01-01 --until 2027-03-31  # Dates in the future show the certificates that will expire
 acmeeh-admin system status                       # Version, circuit breaker, database pool, workers and hook counters of the process that answers
-acmeeh-admin system config                       # Settings of the process that answers, without the secrets (ACMEEH newer than 2.5.0)
-acmeeh-admin system reload -d "INC-1234"         # Read the configuration file again, on every node (ACMEEH newer than 2.5.0)
+acmeeh-admin system config                       # Settings of the process that answers, without the secrets (ACMEEH 2.6.0 or newer)
+acmeeh-admin system reload -d "INC-1234"         # Read the configuration file again, on every node (ACMEEH 2.6.0 or newer)
 ```
 
 > The `system` commands need ACMEEH 2.5.0 or newer. The hook errors only count hooks that raise an exception: those that come with ACMEEH write their failures to the server log instead.
@@ -1013,7 +1013,7 @@ $ acmeeh-admin certificates search --public-key-fingerprint <SHA256_HEX> --all
 $ acmeeh-admin certificates bulk-revoke '{"public_key_fingerprint":"<SHA256_HEX>"}' --reason 1
 ```
 
-Without the key, use `openssl x509 -in cert.pem -noout -pubkey | openssl pkey -pubin -outform DER | openssl dgst -sha256`. Reason 1 is keyCompromise. This needs an ACMEEH newer than 2.5.0.
+Without the key, use `openssl x509 -in cert.pem -noout -pubkey | openssl pkey -pubin -outform DER | openssl dgst -sha256`. Reason 1 is keyCompromise. This needs ACMEEH 2.6.0 or newer.
 
 #### Finding Out Why a Client Gets No Certificate
 
