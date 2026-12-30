@@ -323,7 +323,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method | Description |
 |--------|-------------|
 | `get_stats() -> dict` | Count the accounts, orders and certificates by state. |
-| `get_status() -> dict` | Get the version and the state of the CA circuit breaker, database pool and workers. Describes the one server process that answers, named by `hostname` and `pid`. |
+| `get_status() -> dict` | Get the version and the state of the CA circuit breaker, database pool, workers and hooks (`hooks` needs an ACMEEH newer than 2.5.0). Describes the one server process that answers, named by `hostname` and `pid`. |
 
 > Needs ACMEEH 2.5.0 or newer.
 
@@ -755,7 +755,7 @@ acmeeh-admin ca test-sign --yes                  # Without confirmation (scripti
 
 ```bash
 acmeeh-admin system stats                        # Accounts, orders and certificates by state
-acmeeh-admin system status                       # Version, circuit breaker, database pool and workers of the process that answers
+acmeeh-admin system status                       # Version, circuit breaker, database pool, workers and hook counters of the process that answers
 ```
 
 > The `system` commands need ACMEEH 2.5.0 or newer.

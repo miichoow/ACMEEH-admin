@@ -15,7 +15,7 @@ class SystemResource(BaseResource):
         return self._http.get("/stats").json()
 
     def get_status(self) -> dict[str, Any]:
-        """Get the version, circuit breaker, database pool and worker states.
+        """Get the version and the CA, database pool, worker and hook states.
 
         The answer describes the one server process that handled the request.
         """

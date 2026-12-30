@@ -33,4 +33,21 @@ def status(ctx, client: AcmeehAdminClient):
     """Show the version and internal state of the process that answers."""
     data = client.system.get_status()
     fmt = get_format(ctx)
-    output(flatten(data) if fmt == "table" else data, fmt)
+    if fmt != "table":
+        output(data, fmt)
+        return
+    # ACMEEH up to 2.5.0 does not report the hooks.
+    hooks = dict(data.get("hooks") or {})
+    loaded = hooks.pop("loaded", [])
+    output(flatten({**data, "hooks": hooks}), fmt)
+    if loaded:
+        click.echo()
+        output(
+            [
+                {"hook": h["class"], **h, "events": ", ".join(h["events"])}
+                for h in loaded
+            ],
+            fmt,
+            columns=["hook", "dispatched", "errors", "events"],
+            full=["hook", "events"],
+        )

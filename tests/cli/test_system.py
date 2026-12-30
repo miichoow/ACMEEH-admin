@@ -38,6 +38,30 @@ def test_status_table(invoke, mock_client):
     assert ["workers.cleanup_worker", "running"] in lines
 
 
+def test_status_table_shows_the_hooks_apart(invoke, mock_client):
+    hook = {
+        "class": "mycompany.hooks.CmdbHook",
+        "events": ["certificate.issuance", "certificate.revocation", "order.creation"],
+        "dispatched": 42,
+        "errors": 1,
+    }
+    hooks = {"dispatched": 42, "errors": 1, "loaded": [hook]}
+    mock_client.system.get_status.return_value = {**STATUS, "hooks": hooks}
+    result = invoke("system", "status")
+    assert result.exit_code == 0
+    lines = [line.split() for line in result.output.splitlines()]
+    assert ["hooks.errors", "1"] in lines
+    assert "hooks.loaded" not in result.output
+    assert lines[-1] == [
+        "mycompany.hooks.CmdbHook",
+        "42",
+        "1",
+        "certificate.issuance,",
+        "certificate.revocation,",
+        "order.creation",
+    ]
+
+
 def test_status_json_is_the_server_answer(invoke, mock_client):
     mock_client.system.get_status.return_value = STATUS
     result = invoke("--format", "json", "system", "status")
