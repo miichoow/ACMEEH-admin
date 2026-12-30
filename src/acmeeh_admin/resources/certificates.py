@@ -6,7 +6,7 @@ from typing import Any
 
 from acmeeh_admin._http import quote_segment
 from acmeeh_admin._pagination import PaginatedIterator
-from acmeeh_admin.resources._base import BaseResource
+from acmeeh_admin.resources._base import BaseResource, with_description
 
 
 class CertificatesResource(BaseResource):
@@ -46,6 +46,21 @@ class CertificatesResource(BaseResource):
         """Get a certificate by its ID, the ``certificate_id`` of an order."""
         return self._http.get(
             f"/certificates/by-id/{quote_segment(certificate_id)}"
+        ).json()
+
+    def revoke(
+        self,
+        serial: str,
+        *,
+        reason: int | None = None,
+        description: str | None = None,
+    ) -> dict[str, Any]:
+        """Revoke one certificate. *reason* is an RFC 5280 code."""
+        body = {"reason": reason} if reason is not None else None
+        return self._http.post(
+            f"/certificates/{quote_segment(serial)}/revoke",
+            json=with_description(body, description),
+            slow=True,
         ).json()
 
     def get_pem(self, serial: str) -> str:

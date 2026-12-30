@@ -274,6 +274,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get_by_fingerprint(fingerprint) -> dict`                 | Get a certificate by SHA-256 fingerprint (hex).                                                                                |
 | `get_by_id(certificate_id) -> dict` | Get a certificate by its ID, which is the `certificate_id` of an order. Needs an ACMEEH newer than 2.5.0. |
 | `get_pem(serial) -> str` | Download the PEM chain that the ACME client received, leaf first. Needs ACMEEH 2.5.0 or newer. |
+| `revoke(serial, *, reason=None, description=None) -> dict` | Revoke one certificate and return it. `reason` is an RFC 5280 revocation reason code. Needs an ACMEEH newer than 2.5.0. |
 | `search_all(**filters) -> list[dict]`                     | Like `search()`, but follows `Link` headers and returns every page (`limit` sets the page size). |
 | `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (one of 0, 1, 2, 3, 4, 5, 9, 10; 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. |
 
@@ -646,7 +647,7 @@ acmeeh-admin eab get-profile <EAB>                        # Get assigned CSR pro
 
 In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to created accounts, revoked ones included.
 
-`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account`, `accounts revoke|set-contacts`, `orders cancel` and `authorizations deactivate`.
+`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account`, `accounts revoke|set-contacts`, `orders cancel`, `authorizations deactivate` and `certificates revoke`.
 
 > These features need an ACMEEH server with migration `013_eab_lifecycle`. An older server silently ignores `--description` and `--max-accounts` on `eab create`.
 
@@ -703,6 +704,7 @@ acmeeh-admin certificates get-by-fingerprint <SHA256_HEX>          # Get by fing
 acmeeh-admin certificates get-by-id <CERTIFICATE>                  # Get by ID, the certificate_id shown by "orders get" (ACMEEH newer than 2.5.0)
 acmeeh-admin certificates pem <SERIAL>                             # Print the PEM chain, whatever --format is (ACMEEH 2.5.0 or newer)
 acmeeh-admin certificates pem <SERIAL> -o chain.pem                # Write it to a file
+acmeeh-admin certificates revoke <SERIAL> --reason 4 -d "INC-1234"  # Revoke one (with confirmation, or --yes; ACMEEH newer than 2.5.0)
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --dry-run  # Preview
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 4 # Preview, confirm, revoke
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --reason 4 --yes  # No confirmation prompt

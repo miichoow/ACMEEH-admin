@@ -8,11 +8,13 @@ from typing import Any
 import click
 
 from acmeeh_admin.cli._helpers import (
+    description_option,
     get_format,
     given,
     handle_errors,
     json_object,
     pass_client,
+    yes_option,
 )
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
@@ -160,6 +162,38 @@ def pem(client: AcmeehAdminClient, serial: str, out_file: str | None):
     except OSError as exc:
         raise click.ClickException(f"Cannot write {out_file}: {exc.strerror}") from exc
     click.echo(f"Certificate chain written to {out_file}")
+
+
+@certificates.command()
+@click.argument("serial")
+@click.option("--reason", type=int, default=None, help="Revocation reason code")
+@description_option
+@yes_option
+@handle_errors
+@pass_client
+@click.pass_context
+def revoke(
+    ctx,
+    client: AcmeehAdminClient,
+    serial: str,
+    reason: int | None,
+    description: str | None,
+    yes: bool,
+):
+    """Revoke one certificate."""
+    if not yes:
+        cert = client.certificates.get_by_serial(serial)
+        names = ", ".join(cert.get("san_values") or []) or "no name"
+        click.confirm(
+            f"Revoke certificate {cert['serial_number']} ({names})? "
+            "This cannot be undone.",
+            abort=True,
+            err=True,
+        )
+    data = client.certificates.revoke(
+        serial, **given(reason=reason, description=description)
+    )
+    output(data, get_format(ctx))
 
 
 @certificates.command("bulk-revoke")
