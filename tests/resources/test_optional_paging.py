@@ -17,8 +17,21 @@ LISTINGS = [
         "eab.list_all_identifiers",
         ("e1",),
     ),
+    ("/allowed-identifiers", "identifiers.list", "identifiers.list_all", ()),
+    (
+        "/accounts/a1/allowed-identifiers",
+        "identifiers.list_for_account",
+        "identifiers.list_all_for_account",
+        ("a1",),
+    ),
 ]
 FILTERS = [
+    (
+        "/allowed-identifiers",
+        "identifiers",
+        {"type": "dns", "value": "example.com"},
+        {"type": "dns", "value": "example.com"},
+    ),
     (
         "/eab",
         "eab",

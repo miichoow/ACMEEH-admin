@@ -165,6 +165,9 @@ class Resolver:
         if _is_uuid(value):
             return value
         given, text = _split_identifier(value)
+        known = self._listed_identifier(value, text)
+        if known is not None:
+            return known
         rows = self._client.identifiers.list()
         exact = [r for r in rows if r["identifier_value"] == text]
         try:
@@ -183,6 +186,26 @@ class Resolver:
             or [r for r in exact if not given]
         )
         return _only("allowed identifier", value, (r["id"] for r in found))
+
+    def _listed_identifier(self, value: str, text: str) -> str | None:
+        """Return the ID of an identifier stored exactly as given, if there is one.
+
+        This asks the server for one identifier instead of all of them.  ACMEEH up
+        to 2.5.0 ignores the filter, hence the comparison.
+        """
+        try:
+            kind, _ = _parse_identifier(value)
+            rows = self._client.identifiers.list(type=kind, value=text)
+        except AcmeehLookupError:
+            return None
+        except AcmeehAdminError as exc:
+            if exc.status_code != 400:
+                raise
+            return None
+        for row in rows:
+            if (row["identifier_type"], row["identifier_value"]) == (kind, text):
+                return row["id"]
+        return None
 
     def _all_accounts(self) -> list[dict[str, Any]]:
         """Read every account, in large pages when the server allows them."""

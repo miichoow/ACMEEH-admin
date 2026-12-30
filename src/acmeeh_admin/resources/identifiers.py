@@ -12,9 +12,30 @@ from acmeeh_admin.resources._base import BaseResource, with_description
 class IdentifiersResource(BaseResource):
     """Allowed identifier management and account associations."""
 
-    def list(self) -> builtins.list[dict[str, Any]]:
-        """List all allowed identifiers."""
-        return self._http.get("/allowed-identifiers").json()
+    def list(
+        self,
+        *,
+        type: str | None = None,
+        value: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """List the allowed identifiers: all of them without *limit* and *offset*."""
+        return self._list(
+            "/allowed-identifiers", type=type, value=value, limit=limit, offset=offset
+        )
+
+    def list_all(
+        self,
+        *,
+        type: str | None = None,
+        value: str | None = None,
+        limit: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of allowed identifiers (``limit`` sets the page size)."""
+        return self._list_all(
+            "/allowed-identifiers", type=type, value=value, limit=limit
+        )
 
     def create(
         self,
@@ -63,8 +84,24 @@ class IdentifiersResource(BaseResource):
     def list_for_account(
         self,
         account_id: str,
+        *,
+        limit: int | None = None,
+        offset: int | None = None,
     ) -> builtins.list[dict[str, Any]]:
-        """List allowed identifiers for a specific ACME account."""
-        return self._http.get(
+        """List allowed identifiers for a specific ACME account.
+
+        All of them without *limit* and *offset*.
+        """
+        return self._list(
             f"/accounts/{quote_segment(account_id)}/allowed-identifiers",
-        ).json()
+            limit=limit,
+            offset=offset,
+        )
+
+    def list_all_for_account(
+        self, account_id: str, *, limit: int | None = None
+    ) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of them (``limit`` sets the page size)."""
+        return self._list_all(
+            f"/accounts/{quote_segment(account_id)}/allowed-identifiers", limit=limit
+        )

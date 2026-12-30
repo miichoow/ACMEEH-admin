@@ -348,3 +348,53 @@ def test_eab_asks_for_its_kid_only(client, mocked_responses):
         match=[matchers.query_param_matcher({"kid": "web"})],
     )
     assert client.resolve.eab("web") == ID1
+
+
+def add_filtered(rsps, row, status=200, **query):
+    id_, kind, value = row
+    rsps.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/allowed-identifiers",
+        status=status,
+        json=[{"id": id_, "identifier_type": kind, "identifier_value": value}],
+        match=[matchers.query_param_matcher(query)],
+    )
+
+
+def test_identifier_is_asked_for_alone(client, mocked_responses):
+    row = (ID1, "dns", "example.com")
+    add_filtered(mocked_responses, row, type="dns", value="example.com")
+    assert client.resolve.identifier("dns:example.com") == ID1
+    assert len(mocked_responses.calls) == 1
+
+
+def test_equivalent_identifier_does_not_hide_the_exact_one(client, mocked_responses):
+    """A server that normalizes the filter may answer with the other entry only."""
+    typed, normalized = (ID1, "ip", "2001:DB8:0::7"), (ID2, "ip", "2001:db8::7")
+    add_filtered(mocked_responses, normalized, type="ip", value="2001:DB8:0::7")
+    mocked_responses.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/allowed-identifiers",
+        json=[
+            {"id": i, "identifier_type": t, "identifier_value": v}
+            for i, t, v in (typed, normalized)
+        ],
+        match=[matchers.query_param_matcher({})],
+    )
+    assert client.resolve.identifier("2001:DB8:0::7") == ID1
+
+
+def test_identifier_refused_by_the_filter_is_looked_up_in_the_list(
+    client, mocked_responses
+):
+    row = (ID1, "dns", "example.com")
+    add_filtered(mocked_responses, row, 400, type="dns", value="Example.com")
+    add_filtered(mocked_responses, row)
+    assert client.resolve.identifier("Example.com") == ID1
+
+
+def test_other_errors_while_reading_an_identifier_are_raised(client, mocked_responses):
+    row = (ID1, "dns", "example.com")
+    add_filtered(mocked_responses, row, 500, type="dns", value="example.com")
+    with pytest.raises(AcmeehAdminError):
+        client.resolve.identifier("example.com")

@@ -238,13 +238,15 @@ The client exposes the following resource objects, each mapping to a group of Ad
 
 | Method                                              | Description                                                              |
 |-----------------------------------------------------|--------------------------------------------------------------------------|
-| `list() -> list[dict]`                              | List all allowed identifiers.                                            |
+| `list(*, type, value, limit, offset) -> list[dict]` | List the allowed identifiers. `type` is `"dns"` or `"ip"`, `value` matches one domain or address exactly. |
+| `list_all(*, type, value, limit) -> list[dict]` | Fetch every page of allowed identifiers (`limit` sets the page size). |
 | `create(identifier_type, value, *, description=None) -> dict` | Create a new allowed identifier. `identifier_type` is `"dns"` or `"ip"`. |
 | `get(identifier_id) -> dict`                        | Get an allowed identifier with its associated accounts.                  |
 | `delete(identifier_id, *, description=None) -> None` | Delete an allowed identifier.                                            |
 | `add_account(identifier_id, account_id, *, description=None) -> None` | Associate an identifier with an ACME account.                            |
 | `remove_account(identifier_id, account_id, *, description=None) -> None` | Remove an identifier-account association.                                |
-| `list_for_account(account_id) -> list[dict]`        | List allowed identifiers for a specific ACME account.                    |
+| `list_for_account(account_id, *, limit, offset) -> list[dict]` | List allowed identifiers for a specific ACME account. |
+| `list_all_for_account(account_id, *, limit) -> list[dict]` | Fetch every page of them (`limit` sets the page size). |
 
 #### `client.profiles` — CSR Profile Management
 
@@ -375,11 +377,11 @@ Error attributes:
 
 List endpoints that support pagination return data via a `PaginatedIterator` internally. The resource methods handle this transparently — `list()` methods return the first page, while `list_all()` (where available) collects all pages into a flat list.
 
-`list()` of `client.eab` returns everything unless you pass `limit` or `offset`. Its filters and pages need an ACMEEH newer than 2.5.0: an older server ignores them and returns the whole list.
+The listings of `client.eab` and `client.identifiers` return everything unless you pass `limit` or `offset`. Their filters and pages need an ACMEEH newer than 2.5.0: an older server ignores them and returns the whole list.
 
 The pagination follows the `Link: <url>;rel="next"` header convention. Only the query string of the link is used: every request is sent to the configured `base_url`, so pagination keeps working behind a reverse proxy that makes the server advertise an internal host name, and the bearer token is never sent to the host named in a link. `PaginatedIterator` implements the Python iterator protocol — each call to `__next__()` fetches the next page and returns its items as a list. The `collect()` method fetches all pages and returns a flat list.
 
-> **Note:** `list_all()` is available on `client.audit`, `client.accounts`, `client.orders`, `client.notifications` and `client.eab`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. ACMEEH before 2.3 sends wrong links: these methods and `--all` work around it, but a cursor passed by hand (`audit list --cursor`, `list_page()`) skips entries there. In the CLI, `--all` does the same for `audit list`, `accounts list`, `orders list`, `notifications list` and `certificates search`.
+> **Note:** `list_all()` is available on `client.audit`, `client.accounts`, `client.orders`, `client.notifications`, `client.eab` and `client.identifiers`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. ACMEEH before 2.3 sends wrong links: these methods and `--all` work around it, but a cursor passed by hand (`audit list --cursor`, `list_page()`) skips entries there. In the CLI, `--all` does the same for `audit list`, `accounts list`, `orders list`, `notifications list` and `certificates search`.
 
 ### Thread Safety
 
@@ -647,6 +649,8 @@ In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to cr
 
 ```bash
 acmeeh-admin identifiers list                              # List all allowed identifiers
+acmeeh-admin identifiers list --value www.example.com      # Is this name allowed? (exact match, also --type; ACMEEH newer than 2.5.0)
+acmeeh-admin identifiers list --limit 50 --offset 50       # Paginate results (ACMEEH newer than 2.5.0)
 acmeeh-admin identifiers create dns "*.example.com"        # Allow a DNS identifier
 acmeeh-admin identifiers create ip 10.0.0.1                # Allow an IP identifier
 acmeeh-admin identifiers get <IDENTIFIER>                          # Get identifier details

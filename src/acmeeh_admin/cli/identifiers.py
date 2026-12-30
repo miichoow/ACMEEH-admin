@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import click
 
 from acmeeh_admin.cli._helpers import (
@@ -10,6 +12,7 @@ from acmeeh_admin.cli._helpers import (
     get_format,
     given,
     handle_errors,
+    page_options,
     pass_client,
     yes_option,
 )
@@ -23,12 +26,29 @@ def identifiers():
 
 
 @identifiers.command("list")
+@click.option(
+    "--type",
+    "identifier_type",
+    type=click.Choice(["dns", "ip"]),
+    default=None,
+    help="Filter by type",
+)
+@click.option("--value", default=None, help="Filter by domain or IP (exact match)")
+@page_options
 @handle_errors
 @pass_client
 @click.pass_context
-def list_identifiers(ctx, client: AcmeehAdminClient):
-    """List all allowed identifiers."""
-    data = client.identifiers.list()
+def list_identifiers(
+    ctx,
+    client: AcmeehAdminClient,
+    identifier_type: str | None,
+    value: str | None,
+    page: dict[str, Any],
+    fetch_all: bool,
+):
+    """List allowed identifiers, all of them without --limit and --offset."""
+    method = client.identifiers.list_all if fetch_all else client.identifiers.list
+    data = method(**given(type=identifier_type, value=value), **page)
     output(
         data,
         get_format(ctx),
@@ -130,13 +150,22 @@ def remove_account(
 
 @identifiers.command("list-for-account")
 @click.argument("account_id", metavar="ACCOUNT")
+@page_options
 @handle_errors
 @pass_client
 @click.pass_context
-def list_for_account(ctx, client: AcmeehAdminClient, account_id: str):
+def list_for_account(
+    ctx,
+    client: AcmeehAdminClient,
+    account_id: str,
+    page: dict[str, Any],
+    fetch_all: bool,
+):
     """List allowed identifiers for an ACME account."""
     account_id = client.resolve.account(account_id)
-    data = client.identifiers.list_for_account(account_id)
+    resource = client.identifiers
+    method = resource.list_all_for_account if fetch_all else resource.list_for_account
+    data = method(account_id, **page)
     output(
         data,
         get_format(ctx),

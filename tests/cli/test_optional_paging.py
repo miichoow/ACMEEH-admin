@@ -13,8 +13,20 @@ LISTINGS = [
         "eab.list_all_identifiers",
         ("eab-id",),
     ),
+    ("identifiers list", "identifiers.list", "identifiers.list_all", ()),
+    (
+        "identifiers list-for-account web",
+        "identifiers.list_for_account",
+        "identifiers.list_all_for_account",
+        ("account-id",),
+    ),
 ]
 FILTERS = [
+    (
+        "identifiers list --type dns --value example.com",
+        "identifiers.list",
+        {"type": "dns", "value": "example.com"},
+    ),
     (
         "eab list --kid web --label prod --not-revoked",
         "eab.list",
