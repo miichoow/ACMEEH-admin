@@ -1202,6 +1202,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | PATCH  | `/users/{id}`        | `client.users.update()`        | `users update`               |
 | DELETE | `/users/{id}`        | `client.users.delete()`        | `users delete`               |
 | POST   | `/users/{id}/revoke-sessions` | `client.users.revoke_sessions()` | `users revoke-sessions` |
+| POST   | `/users/{id}/reset-password` | `client.users.reset_password()` | `users reset-password <USER>` |
 | GET    | `/me`                | `client.users.me()`            | `users me`                   |
 | POST   | `/me/reset-password` | `client.users.reset_password()`| `users reset-password`       |
 
@@ -1219,6 +1220,10 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/accounts`           | `client.accounts.list()`  | `accounts list`  |
 | GET    | `/accounts/{id}`      | `client.accounts.get()`   | `accounts get`   |
 | POST   | `/accounts/{id}/revoke` | `client.accounts.revoke()` | `accounts revoke` |
+| PUT    | `/accounts/{id}/contacts` | `client.accounts.set_contacts()` | `accounts set-contacts` |
+| GET    | `/accounts/{id}/check-identifier` | `client.accounts.check_identifier()` | `accounts check-identifier` |
+| GET    | `/accounts/{id}/authorizations` | `client.accounts.list_authorizations()` | `accounts authorizations` |
+| POST   | `/authorizations/{id}/deactivate` | `client.authorizations.deactivate()` | `authorizations deactivate` |
 
 ### ACME Orders
 
@@ -1227,6 +1232,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/orders`      | `client.orders.list()`   | `orders list`       |
 | GET    | `/orders` (all) | `client.orders.list_all()` | `orders list --all` |
 | GET    | `/orders/{id}` | `client.orders.get()`    | `orders get`        |
+| POST   | `/orders/{id}/cancel` | `client.orders.cancel()` | `orders cancel` |
 
 ### Audit Log
 
@@ -1290,7 +1296,9 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/certificates/export`                     | `client.certificates.export()`          | `certificates export`              |
 | GET    | `/certificates/{serial}`                   | `client.certificates.get_by_serial()`   | `certificates get`                 |
 | GET    | `/certificates/by-fingerprint/{fp}`        | `client.certificates.get_by_fingerprint()` | `certificates get-by-fingerprint` |
+| GET    | `/certificates/by-id/{id}`                 | `client.certificates.get_by_id()`       | `certificates get-by-id`           |
 | GET    | `/certificates/{serial}/pem`               | `client.certificates.get_pem()`         | `certificates pem`                 |
+| POST   | `/certificates/{serial}/revoke`            | `client.certificates.revoke()`          | `certificates revoke`              |
 | POST   | `/certificates/request-renewal`            | `client.certificates.request_renewal()` | `certificates request-renewal`     |
 | POST   | `/certificates/bulk-revoke`                | `client.certificates.bulk_revoke()`     | `certificates bulk-revoke`         |
 
@@ -1301,6 +1309,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/notifications`         | `client.notifications.list()`       | `notifications list`     |
 | POST   | `/notifications/retry`   | `client.notifications.retry()`      | `notifications retry`    |
 | POST   | `/notifications/{id}/retry` | `client.notifications.retry_one()` | `notifications retry <NOTIFICATION>` |
+| POST   | `/notifications/test`    | `client.notifications.send_test()`  | `notifications test`     |
 | POST   | `/notifications/purge`   | `client.notifications.purge()`      | `notifications purge`    |
 
 ### CRL
