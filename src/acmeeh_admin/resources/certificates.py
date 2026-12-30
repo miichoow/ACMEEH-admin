@@ -16,7 +16,8 @@ class CertificatesResource(BaseResource):
         """Search certificates with optional filters.
 
         Supported filters: account_id, serial, fingerprint, status,
-        domain, expiring_before, limit, offset.
+        domain, eab_kid, public_key_fingerprint (SHA-256, hex), expiring_before,
+        issued_before, issued_after, limit, offset.
         """
         params = {k: v for k, v in filters.items() if v is not None}
         return self._http.get("/certificates", params=params).json()
@@ -64,9 +65,10 @@ class CertificatesResource(BaseResource):
         """Revoke multiple certificates matching a filter.
 
         Args:
-            filter: Search criteria (account_id, serial_numbers, domain, issued_before,
-                issued_after, expiring_before). The server refuses an empty filter and
-                unknown keys.
+            filter: Search criteria (account_id, serial_numbers, domain,
+                public_key_fingerprint, issued_before, issued_after,
+                expiring_before). The server refuses an empty filter and unknown
+                keys.
             reason: RFC 5280 revocation reason code.
             dry_run: If True, return matching count without revoking.
             confirm_count: Number of matching certificates, required by the

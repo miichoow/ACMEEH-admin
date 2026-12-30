@@ -9,6 +9,7 @@ import click
 
 from acmeeh_admin.cli._helpers import (
     get_format,
+    given,
     handle_errors,
     json_object,
     pass_client,
@@ -37,7 +38,15 @@ def certificates():
 )
 @click.option("--serial", default=None, help="Filter by serial number")
 @click.option("--fingerprint", default=None, help="Filter by SHA-256 fingerprint (hex)")
+@click.option(
+    "--public-key-fingerprint",
+    default=None,
+    help="Filter by SHA-256 of the public key (hex)",
+)
+@click.option("--eab-kid", default=None, help="Filter by EAB kid of the account")
 @click.option("--expiring-before", default=None, help="Filter by expiry date")
+@click.option("--issued-before", default=None, help="Issued before this date")
+@click.option("--issued-after", default=None, help="Issued after this date")
 @click.option(
     "--limit", type=int, default=None, help="Max results (page size with --all)"
 )
@@ -54,7 +63,11 @@ def search(
     account_id: str | None,
     serial: str | None,
     fingerprint: str | None,
+    public_key_fingerprint: str | None,
+    eab_kid: str | None,
     expiring_before: str | None,
+    issued_before: str | None,
+    issued_after: str | None,
     limit: int | None,
     offset: int | None,
     fetch_all: bool,
@@ -70,6 +83,12 @@ def search(
         "fingerprint": fingerprint,
         "expiring_before": expiring_before,
         "limit": limit,
+        **given(
+            public_key_fingerprint=public_key_fingerprint,
+            eab_kid=eab_kid,
+            issued_before=issued_before,
+            issued_after=issued_after,
+        ),
     }
     if fetch_all:
         if offset is not None:

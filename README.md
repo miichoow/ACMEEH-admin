@@ -250,7 +250,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 
 | Method                                                    | Description                                                                                                                    |
 |-----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
-| `search(**filters) -> list[dict]`                         | Search certificates. Filters: `account_id`, `serial`, `fingerprint`, `status`, `domain`, `expiring_before`, `limit`, `offset`. |
+| `search(**filters) -> list[dict]`                         | Search certificates. Filters: `account_id`, `serial`, `fingerprint`, `status`, `domain`, `eab_kid`, `public_key_fingerprint`, `expiring_before`, `issued_before`, `issued_after`, `limit`, `offset`. |
 | `get_by_serial(serial) -> dict`                           | Get a certificate by serial number.                                                                                            |
 | `get_by_fingerprint(fingerprint) -> dict`                 | Get a certificate by SHA-256 fingerprint (hex).                                                                                |
 | `get_by_id(certificate_id) -> dict` | Get a certificate by its ID, which is the `certificate_id` of an order. Needs an ACMEEH newer than 2.5.0. |
@@ -261,6 +261,8 @@ The client exposes the following resource objects, each mapping to a group of Ad
 > **Note:** `certificates search --fingerprint <SHA256_HEX>` filters the listing; `certificates get-by-fingerprint <SHA256_HEX>` fetches a single certificate.
 >
 > The server matches serials and fingerprints **exactly**: pass the serial as `certificates search` shows it (no zero padding, no `0x` prefix, no colons) and the fingerprint as lowercase hex without colons.
+
+> The filters `eab_kid`, `public_key_fingerprint`, `issued_before` and `issued_after` need an ACMEEH newer than 2.5.0. **An older server ignores them in a search and returns certificates that do not match.** It does refuse `public_key_fingerprint` in `bulk_revoke()`.
 
 #### `client.notifications` — Notification Management
 
@@ -654,6 +656,9 @@ acmeeh-admin certificates search --serial <SERIAL>                 # Filter by s
 acmeeh-admin certificates search --limit 20 --offset 40            # Paginate results
 acmeeh-admin certificates search --fingerprint <SHA256_HEX>       # Filter by fingerprint
 acmeeh-admin certificates search --all --limit 100                # Every page
+acmeeh-admin certificates search --eab-kid web-prod-01             # Accounts created with this EAB (ACMEEH newer than 2.5.0)
+acmeeh-admin certificates search --issued-after 2026-12-01 --issued-before 2027-01-01  # By issue date (ACMEEH newer than 2.5.0)
+acmeeh-admin certificates search --public-key-fingerprint <SHA256_HEX>  # Every certificate of one key (ACMEEH newer than 2.5.0)
 acmeeh-admin certificates get <SERIAL>                             # Get by serial number
 acmeeh-admin certificates get-by-fingerprint <SHA256_HEX>          # Get by fingerprint
 acmeeh-admin certificates get-by-id <CERTIFICATE>                  # Get by ID, the certificate_id shown by "orders get" (ACMEEH newer than 2.5.0)
@@ -937,6 +942,18 @@ Revoke 3 certificate(s)? [y/N]: y
   revoked        3
   total_matched  3
 ```
+
+#### Revoking Every Certificate of a Leaked Key
+
+A renewal can keep the same key, so revoking one certificate may not be enough. Compute the fingerprint of the public key, look at what uses it, then revoke:
+
+```bash
+$ openssl pkey -in leaked.key -pubout -outform DER | openssl dgst -sha256
+$ acmeeh-admin certificates search --public-key-fingerprint <SHA256_HEX> --all
+$ acmeeh-admin certificates bulk-revoke '{"public_key_fingerprint":"<SHA256_HEX>"}' --reason 1
+```
+
+Without the key, use `openssl x509 -in cert.pem -noout -pubkey | openssl pkey -pubin -outform DER | openssl dgst -sha256`. Reason 1 is keyCompromise. This needs an ACMEEH newer than 2.5.0.
 
 #### Finding Out Why a Client Gets No Certificate
 
