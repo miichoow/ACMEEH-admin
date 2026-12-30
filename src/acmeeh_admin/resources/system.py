@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from acmeeh_admin.resources._base import BaseResource
+from acmeeh_admin.resources._base import BaseResource, with_description
 
 
 class SystemResource(BaseResource):
@@ -32,6 +32,16 @@ class SystemResource(BaseResource):
         The answer describes the one server process that handled the request.
         """
         return self._http.get("/system/config").json()
+
+    def reload(self, *, description: str | None = None) -> dict[str, Any]:
+        """Have every server process read its configuration file again.
+
+        Returns what the process that answers ``applied``, and the sections for
+        which a ``restart_required``.  The others follow within a few seconds.
+        """
+        return self._http.post(
+            "/system/reload", json=with_description(None, description)
+        ).json()
 
     def get_status(self) -> dict[str, Any]:
         """Get the version and the CA, database pool, worker and hook states.

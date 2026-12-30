@@ -6,7 +6,13 @@ from typing import Any
 
 import click
 
-from acmeeh_admin.cli._helpers import get_format, given, handle_errors, pass_client
+from acmeeh_admin.cli._helpers import (
+    description_option,
+    get_format,
+    given,
+    handle_errors,
+    pass_client,
+)
 from acmeeh_admin.cli.output import flatten, output
 from acmeeh_admin.client import AcmeehAdminClient
 
@@ -98,3 +104,15 @@ def config(ctx, client: AcmeehAdminClient):
             **dict.fromkeys(data["hidden"], "(hidden)"),
         }
     output(data, fmt)
+
+
+@system.command()
+@description_option
+@handle_errors
+@pass_client
+@click.pass_context
+def reload(ctx, client: AcmeehAdminClient, description: str | None):
+    """Have every server process read its configuration file again."""
+    data = client.system.reload(**given(description=description))
+    fmt = get_format(ctx)
+    output(_one_line_each(data) if fmt == "table" else data, fmt)
