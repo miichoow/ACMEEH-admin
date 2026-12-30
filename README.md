@@ -179,6 +179,8 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list(*, status, eab_only, eab_kid, contact, created_before, created_after, limit, offset) -> list[dict]`                           | List ACME accounts with optional filters. `status` is one of `valid`, `deactivated`, `revoked`. Dates are ISO 8601.    |
 | `list_all(*, status, eab_only, eab_kid, contact, created_before, created_after, limit) -> list[dict]` | Fetch every page of accounts (`limit` sets the page size). |
 | `get(account_id) -> dict`                                                                                                           | Get a single ACME account by ID, including contacts, EAB kid, and assigned CSR profile (if any).                       |
+| `list_authorizations(account_id, *, status, limit, offset) -> list[dict]` | List one page of the authorizations of an account. Needs an ACMEEH newer than 2.5.0. |
+| `list_all_authorizations(account_id, *, status, limit) -> list[dict]` | Fetch every page of them (`limit` sets the page size). |
 | `revoke(account_id, *, reason=None, description=None) -> dict` | Revoke an account. Its certificates stay valid. |
 
 > Auditor-role tokens receive a redacted view (no full JWK, only the thumbprint).
@@ -563,6 +565,7 @@ acmeeh-admin accounts list --created-before 2026-04-01      # Created before dat
 acmeeh-admin accounts list --limit 50 --offset 0            # Paginate results
 acmeeh-admin accounts list --all                           # Every page
 acmeeh-admin accounts get <ACCOUNT>                      # Get a single account
+acmeeh-admin accounts authorizations <ACCOUNT> --status valid --all  # Names the account can use without a new challenge (ACMEEH newer than 2.5.0)
 acmeeh-admin accounts revoke <ACCOUNT> --reason "retired host"  # Revoke (with confirmation, or --yes)
 ```
 
@@ -587,7 +590,7 @@ acmeeh-admin orders cancel <ORDER> -d "INC-1234"          # Cancel a pending or 
 acmeeh-admin authorizations deactivate <AUTHORIZATION> -d "INC-1234"  # The account must validate the name again (with confirmation, or --yes)
 ```
 
-> Needs an ACMEEH newer than 2.5.0. Certificates already issued stay valid. `acmeeh-admin --format json orders get <ORDER>` shows the ID of each authorization.
+> Needs an ACMEEH newer than 2.5.0. Certificates already issued stay valid. `acmeeh-admin accounts authorizations <ACCOUNT>` lists the IDs.
 
 #### `audit` — Audit Log
 

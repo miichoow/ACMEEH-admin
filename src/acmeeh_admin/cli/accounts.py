@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import click
 
 from acmeeh_admin.cli._helpers import (
     AccountGroup,
+    authorization_row,
     description_option,
     get_format,
     given,
     handle_errors,
+    page_options,
     pass_client,
     yes_option,
 )
@@ -100,6 +104,43 @@ def get(ctx, client: AcmeehAdminClient, account_id: str):
     account_id = client.resolve.account(account_id)
     data = client.accounts.get(account_id)
     output(data, get_format(ctx))
+
+
+@accounts.command()
+@click.argument("account_id", metavar="ACCOUNT")
+@click.option(
+    "--status",
+    type=click.Choice(
+        ["pending", "valid", "invalid", "deactivated", "expired", "revoked"]
+    ),
+    default=None,
+    help="Filter by authorization status",
+)
+@page_options
+@handle_errors
+@pass_client
+@click.pass_context
+def authorizations(
+    ctx,
+    client: AcmeehAdminClient,
+    account_id: str,
+    status: str | None,
+    page: dict[str, Any],
+    fetch_all: bool,
+):
+    """List the authorizations of an ACME account."""
+    account_id = client.resolve.account(account_id)
+    resource = client.accounts
+    method = (
+        resource.list_all_authorizations if fetch_all else resource.list_authorizations
+    )
+    data = method(account_id, **given(status=status), **page)
+    fmt = get_format(ctx)
+    output(
+        [authorization_row(a) for a in data] if fmt == "table" else data,
+        fmt,
+        columns=["id", "identifier", "status", "expires", "created_at"],
+    )
 
 
 @accounts.command()

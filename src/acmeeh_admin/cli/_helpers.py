@@ -134,6 +134,27 @@ description_option = click.option(
 yes_option = click.option("--yes", is_flag=True, help="Do not ask for confirmation")
 
 
+def page_options(f):
+    """Decorator that adds ``--limit``, ``--offset`` and ``--all`` to a list.
+
+    The command receives *page*, the given limit and offset, and *fetch_all*.
+    """
+
+    @click.option(
+        "--limit", type=int, default=None, help="Max results (page size with --all)"
+    )
+    @click.option("--offset", type=int, default=None, help="Offset for pagination")
+    @click.option("--all", "fetch_all", is_flag=True, help="Fetch every page")
+    @functools.wraps(f)
+    def wrapper(*args, limit, offset, fetch_all, **kwargs):
+        if fetch_all and offset is not None:
+            raise click.UsageError("--offset cannot be combined with --all.")
+        page = given(limit=limit, offset=offset)
+        return f(*args, page=page, fetch_all=fetch_all, **kwargs)
+
+    return wrapper
+
+
 def authorization_row(authz: dict[str, Any]) -> dict[str, Any]:
     """Return an authorization for a table, its identifier written like a name."""
     name = authz["identifier"]["value"]

@@ -99,6 +99,35 @@ class AccountsResource(BaseResource):
         """Get a single ACME account with contacts, EAB kid, and CSR profile."""
         return self._http.get(f"/accounts/{quote_segment(account_id)}").json()
 
+    def list_authorizations(
+        self,
+        account_id: str,
+        *,
+        status: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """List the authorizations of an account, one page at a time."""
+        return self._http.get(
+            f"/accounts/{quote_segment(account_id)}/authorizations",
+            params={"status": status, "limit": limit, "offset": offset},
+        ).json()
+
+    def list_all_authorizations(
+        self,
+        account_id: str,
+        *,
+        status: str | None = None,
+        limit: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of authorizations (``limit`` sets the page size)."""
+        return PaginatedIterator(
+            self._http,
+            f"/accounts/{quote_segment(account_id)}/authorizations",
+            params={"status": status, "limit": limit},
+            by_offset=True,
+        ).collect()
+
     def revoke(
         self,
         account_id: str,
