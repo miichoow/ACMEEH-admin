@@ -54,6 +54,11 @@ class UsersResource(BaseResource):
         """Get the current user's profile."""
         return self._http.get("/me").json()
 
-    def reset_password(self) -> dict[str, Any]:
-        """Reset the current user's password. Response includes new password."""
-        return self._http.post("/me/reset-password").json()
+    def reset_password(self, user_id: str | None = None) -> dict[str, Any]:
+        """Reset the password of a user. Response includes new password.
+
+        Without *user_id*, it is the password of the current user.
+        """
+        if user_id is None:
+            return self._http.post("/me/reset-password").json()
+        return self._http.post(f"/users/{quote_segment(user_id)}/reset-password").json()

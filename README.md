@@ -161,7 +161,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `delete(user_id) -> None`                         | Delete an admin user.                                                  |
 | `revoke_sessions(user_id) -> dict` | Invalidate every token of a user, who stays enabled and keeps the same password. Needs ACMEEH 2.5.0 or newer. |
 | `me() -> dict`                                    | Get the current (authenticated) user's profile.                        |
-| `reset_password() -> dict`                        | Reset the current user's password. Response includes the new password. |
+| `reset_password(user_id=None) -> dict` | Reset a password and return the user with the new one. Without `user_id`, it is your own. Resetting another user's needs an ACMEEH newer than 2.5.0. |
 
 #### `client.lockouts` (Login Lockouts)
 
@@ -527,6 +527,7 @@ acmeeh-admin users delete <USER> --yes        # Delete without confirmation (scr
 acmeeh-admin users revoke-sessions <USER>        # Invalidate all their tokens, e.g. after a lost laptop (ACMEEH 2.5.0 or newer)
 acmeeh-admin users me                            # Current user's profile
 acmeeh-admin users reset-password                # Reset current user's password (invalidates all your tokens: log in again)
+acmeeh-admin users reset-password <USER>         # Reset someone else's password and show it once (ACMEEH newer than 2.5.0)
 ```
 
 #### `lockouts` (Login Lockouts)

@@ -143,16 +143,26 @@ def me(ctx, client: AcmeehAdminClient):
 
 
 @users.command("reset-password")
+@click.argument("user_id", metavar="[USER]", required=False)
 @handle_errors
 @pass_client
 @click.pass_context
-def reset_password(ctx, client: AcmeehAdminClient):
-    """Reset current user's password.
+def reset_password(ctx, client: AcmeehAdminClient, user_id: str | None):
+    """Reset the password of USER, or your own without USER.
 
-    The server invalidates every token of the user, including the saved one:
-    log in again with the new password.
+    The server invalidates every token of the user. After resetting your own
+    password, log in again with the new one.
     """
-    data = client.users.reset_password()
+    if user_id is None:
+        data = client.users.reset_password()
+    else:
+        user_id = client.resolve.user(user_id)
+        # Asked first: afterwards the token may no longer work.
+        own = client.users.me()["id"] == user_id.lower()
+        data = client.users.reset_password(user_id)
+        if not own:
+            output(data, get_format(ctx))
+            return
     output(data, get_format(ctx))
     _forget_saved_token(client)
     click.echo(
