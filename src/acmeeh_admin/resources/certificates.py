@@ -40,7 +40,9 @@ class CertificatesResource(BaseResource):
 
         Accepts the filters of :meth:`search`, except ``limit`` and ``offset``.
         The PEM chains are left out.  When the transfer is interrupted, *file* has
-        the beginning of the export and ``AcmeehConnectionError`` is raised.
+        the beginning of the export and ``AcmeehConnectionError`` is raised.  That is
+        also the case when fewer certificates arrive than the server announced: some
+        proxies hide an interruption.
         """
         params = {k: v for k, v in filters.items() if v is not None}
         media_type = "text/csv" if format == "csv" else "application/x-ndjson"
@@ -58,6 +60,7 @@ class CertificatesResource(BaseResource):
                 "it needs an ACMEEH newer than 2.5.0",
                 response=exc.response,
             ) from exc
+        lines = 0
         with resp:
             chunks = resp.iter_content(chunk_size=65536)
             while True:
@@ -68,8 +71,16 @@ class CertificatesResource(BaseResource):
                         f"The export was interrupted: {exc}"
                     ) from exc
                 if chunk is None:
-                    return
+                    break
+                lines += chunk.count(b"\n")
                 file.write(chunk)
+        received = lines - 1 if format == "csv" else lines
+        announced = resp.headers.get("X-Total-Count", "")
+        if announced.isdecimal() and received < int(announced):
+            raise AcmeehConnectionError(
+                f"Only {received} of the {announced} certificates arrived: the export was "
+                "interrupted, or some no longer match since it began. Run it again"
+            )
 
     def get_by_serial(self, serial: str) -> dict[str, Any]:
         """Get a certificate by serial number."""

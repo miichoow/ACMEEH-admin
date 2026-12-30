@@ -48,6 +48,29 @@ def test_an_interrupted_transfer_raises(client, mocked_responses, monkeypatch):
     assert file.getvalue() == b"first"
 
 
+@pytest.mark.parametrize(
+    ("export_format", "media_type", "header"),
+    [("ndjson", "application/x-ndjson", b""), ("csv", "text/csv", b"serial\r\n")],
+)
+@pytest.mark.parametrize("announced", ["2", "3", None, "unknown"])
+def test_a_proxy_that_hides_an_interruption(
+    client, mocked_responses, export_format, media_type, header, announced
+):
+    """Two certificates are received, in what looks like a complete response."""
+    mocked_responses.add(
+        responses.GET,
+        URL,
+        body=header + b"first\r\nsecond\r\n",
+        content_type=media_type,
+        headers={"X-Total-Count": announced} if announced else {},
+    )
+    if announced != "3":
+        client.certificates.export(io.BytesIO(), format=export_format)
+        return
+    with pytest.raises(AcmeehConnectionError, match="2 of the 3 certificates"):
+        client.certificates.export(io.BytesIO(), format=export_format)
+
+
 def test_older_server(client, mocked_responses):
     mocked_responses.add(
         responses.GET, URL, status=404, json={"detail": "Certificate not found"}
