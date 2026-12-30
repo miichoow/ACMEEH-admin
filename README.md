@@ -293,6 +293,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list_all(*, status, limit) -> list[dict]`     | Fetch every page of notifications (`limit` sets the page size). |
 | `retry() -> dict`                              | Retry all failed notifications. Returns `{"retried": count}`.         |
 | `retry_one(notification_id) -> dict` | Send one failed notification again and return it: `status` is `sent`, or `failed` if it failed again. Needs ACMEEH 2.5.0 or newer. |
+| `send_test() -> dict` | Send a test message to the address of the current user. Returns `{"recipient": address}`. Raises `AcmeehAdminError` with status 502 and the reason when the mail server refuses it. Needs an ACMEEH newer than 2.5.0. |
 | `purge(days=30) -> dict`                       | Purge sent notifications older than `days` days. Returns `{"purged": count}`. |
 
 #### `client.crl` — CRL Management
@@ -721,6 +722,7 @@ acmeeh-admin notifications list --limit 20 --offset 40    # Paginate results
 acmeeh-admin notifications list --all                    # Every page
 acmeeh-admin notifications retry                          # Retry all failed notifications
 acmeeh-admin notifications retry <NOTIFICATION>           # Retry a single one (ACMEEH 2.5.0 or newer)
+acmeeh-admin notifications test                           # Send a test message to your own address (ACMEEH newer than 2.5.0)
 acmeeh-admin notifications purge                          # Purge sent notifications (30 days)
 acmeeh-admin notifications purge --days 7                 # Purge older than 7 days
 ```

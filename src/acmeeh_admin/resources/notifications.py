@@ -59,6 +59,10 @@ class NotificationsResource(BaseResource):
             f"/notifications/{quote_segment(notification_id)}/retry", slow=True
         ).json()
 
+    def send_test(self) -> dict[str, Any]:
+        """Send a test message to the current user. Returns {"recipient": address}."""
+        return self._http.post("/notifications/test", slow=True).json()
+
     def purge(self, days: int = 30) -> dict[str, Any]:
         """Purge old sent notifications. Returns {"purged": count}."""
         return self._http.post(

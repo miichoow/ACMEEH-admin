@@ -82,3 +82,12 @@ def purge(ctx, client: AcmeehAdminClient, days: int):
     """Purge old sent notifications."""
     data = client.notifications.purge(days)
     output(data, get_format(ctx))
+
+
+@notifications.command()
+@handle_errors
+@pass_client
+@click.pass_context
+def test(ctx, client: AcmeehAdminClient):
+    """Send a test message to your own address, to check the SMTP settings."""
+    output(client.notifications.send_test(), get_format(ctx))
