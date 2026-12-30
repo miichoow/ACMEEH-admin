@@ -5,7 +5,9 @@ from __future__ import annotations
 import click
 
 from acmeeh_admin.cli._helpers import (
+    description_option,
     get_format,
+    given,
     handle_errors,
     pass_client,
     yes_option,
@@ -34,4 +36,15 @@ def test_sign(ctx, client: AcmeehAdminClient, yes: bool):
             err=True,
         )
     data = client.ca.test_sign()
+    output(data, get_format(ctx))
+
+
+@ca.command("reset-circuit-breaker")
+@description_option
+@handle_errors
+@pass_client
+@click.pass_context
+def reset_circuit_breaker(ctx, client: AcmeehAdminClient, description: str | None):
+    """Have every server process call the CA again, once the CA works."""
+    data = client.ca.reset_circuit_breaker(**given(description=description))
     output(data, get_format(ctx))

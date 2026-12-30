@@ -317,8 +317,9 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method | Description |
 |--------|-------------|
 | `test_sign() -> dict` | Have the CA sign a throwaway certificate, to check that issuance works. Raises `AcmeehAdminError` with status 502 when the CA fails. |
+| `reset_circuit_breaker(*, description=None) -> dict` | Have every server process call the CA again without waiting for the recovery timeout. Returns the `previous_state` and `state` of the process that answers; the others follow within about 5 seconds. Needs an ACMEEH newer than 2.5.0. |
 
-> Needs ACMEEH 2.5.0 or newer. Each call issues a real one-day certificate, which ACMEEH does not store and which may count against a quota of the CA.
+> Needs ACMEEH 2.5.0 or newer. Each call to `test_sign()` issues a real one-day certificate, which ACMEEH does not store and which may count against a quota of the CA.
 
 #### `client.system` (Statistics and Server State)
 
@@ -655,7 +656,7 @@ acmeeh-admin eab get-profile <EAB>                        # Get assigned CSR pro
 
 In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to created accounts, revoked ones included.
 
-`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account`, `accounts revoke|set-contacts`, `orders cancel`, `authorizations deactivate`, `certificates revoke|request-renewal` and `system reload`.
+`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account`, `accounts revoke|set-contacts`, `orders cancel`, `authorizations deactivate`, `certificates revoke|request-renewal`, `ca reset-circuit-breaker` and `system reload`.
 
 > These features need an ACMEEH server with migration `013_eab_lifecycle`. An older server silently ignores `--description` and `--max-accounts` on `eab create`.
 
@@ -755,6 +756,7 @@ acmeeh-admin maintenance set off                 # Disable maintenance mode
 ```bash
 acmeeh-admin ca test-sign                        # Check that the CA can sign (with confirmation)
 acmeeh-admin ca test-sign --yes                  # Without confirmation (scripting)
+acmeeh-admin ca reset-circuit-breaker            # Call the CA again at once, on every node (ACMEEH newer than 2.5.0)
 ```
 
 > Needs ACMEEH 2.5.0 or newer. Each run issues a real one-day certificate that ACMEEH does not store. The command exits with code 1 when the CA fails.
@@ -1320,6 +1322,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | Method | Path            | Library Method          | CLI Command    |
 |--------|-----------------|-------------------------|----------------|
 | POST   | `/ca/test-sign` | `client.ca.test_sign()` | `ca test-sign` |
+| POST   | `/ca/circuit-breaker/reset` | `client.ca.reset_circuit_breaker()` | `ca reset-circuit-breaker` |
 
 ### System
 
