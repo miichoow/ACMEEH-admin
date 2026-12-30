@@ -758,7 +758,7 @@ acmeeh-admin system stats                        # Accounts, orders and certific
 acmeeh-admin system status                       # Version, circuit breaker, database pool, workers and hook counters of the process that answers
 ```
 
-> The `system` commands need ACMEEH 2.5.0 or newer.
+> The `system` commands need ACMEEH 2.5.0 or newer. The hook errors only count hooks that raise an exception: those that come with ACMEEH write their failures to the server log instead.
 
 ### Output Formats
 
