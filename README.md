@@ -181,6 +181,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get(account_id) -> dict`                                                                                                           | Get a single ACME account by ID, including contacts, EAB kid, and assigned CSR profile (if any).                       |
 | `list_authorizations(account_id, *, status, limit, offset) -> list[dict]` | List one page of the authorizations of an account. Needs an ACMEEH newer than 2.5.0. |
 | `list_all_authorizations(account_id, *, status, limit) -> list[dict]` | Fetch every page of them (`limit` sets the page size). |
+| `set_contacts(account_id, contacts, *, description=None) -> dict` | Replace every contact, for example with `["mailto:ops@example.com"]`. An empty list removes them, unless the server requires one. Needs an ACMEEH newer than 2.5.0. |
 | `revoke(account_id, *, reason=None, description=None) -> dict` | Revoke an account. Its certificates stay valid. |
 
 > Auditor-role tokens receive a redacted view (no full JWK, only the thumbprint).
@@ -566,6 +567,8 @@ acmeeh-admin accounts list --limit 50 --offset 0            # Paginate results
 acmeeh-admin accounts list --all                           # Every page
 acmeeh-admin accounts get <ACCOUNT>                      # Get a single account
 acmeeh-admin accounts authorizations <ACCOUNT> --status valid --all  # Names the account can use without a new challenge (ACMEEH newer than 2.5.0)
+acmeeh-admin accounts set-contacts <ACCOUNT> mailto:ops@example.com mailto:pki@example.com  # Replace every contact (ACMEEH newer than 2.5.0)
+acmeeh-admin accounts set-contacts <ACCOUNT> --clear        # Remove every contact
 acmeeh-admin accounts revoke <ACCOUNT> --reason "retired host"  # Revoke (with confirmation, or --yes)
 ```
 
@@ -630,7 +633,7 @@ acmeeh-admin eab get-profile <EAB>                        # Get assigned CSR pro
 
 In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to created accounts, revoked ones included.
 
-`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account`, `accounts revoke`, `orders cancel` and `authorizations deactivate`.
+`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account`, `accounts revoke|set-contacts`, `orders cancel` and `authorizations deactivate`.
 
 > These features need an ACMEEH server with migration `013_eab_lifecycle`. An older server silently ignores `--description` and `--max-accounts` on `eab create`.
 

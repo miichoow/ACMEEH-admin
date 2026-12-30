@@ -11,7 +11,7 @@ from acmeeh_admin.resources._base import BaseResource, with_description
 
 
 class AccountsResource(BaseResource):
-    """Inspect and revoke ACME accounts."""
+    """Manage ACME accounts."""
 
     @staticmethod
     def _params(
@@ -127,6 +127,22 @@ class AccountsResource(BaseResource):
             params={"status": status, "limit": limit},
             by_offset=True,
         ).collect()
+
+    def set_contacts(
+        self,
+        account_id: str,
+        contacts: builtins.list[str],
+        *,
+        description: str | None = None,
+    ) -> dict[str, Any]:
+        """Replace every contact of an account, for example ``mailto:a@b.lu``.
+
+        An empty list removes them.
+        """
+        return self._http.put(
+            f"/accounts/{quote_segment(account_id)}/contacts",
+            json=with_description({"contacts": contacts}, description),
+        ).json()
 
     def revoke(
         self,

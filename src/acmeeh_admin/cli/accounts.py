@@ -23,7 +23,7 @@ from acmeeh_admin.client import AcmeehAdminClient
 
 @click.group(cls=AccountGroup)
 def accounts():
-    """Inspect and revoke ACME accounts."""
+    """Manage ACME accounts."""
 
 
 @accounts.command("list")
@@ -141,6 +141,35 @@ def authorizations(
         fmt,
         columns=["id", "identifier", "status", "expires", "created_at"],
     )
+
+
+@accounts.command("set-contacts")
+@click.argument("account_id", metavar="ACCOUNT")
+@click.argument("contacts", metavar="[CONTACT]...", nargs=-1)
+@click.option("--clear", is_flag=True, help="Remove every contact")
+@description_option
+@handle_errors
+@pass_client
+@click.pass_context
+def set_contacts(
+    ctx,
+    client: AcmeehAdminClient,
+    account_id: str,
+    contacts: tuple[str, ...],
+    clear: bool,
+    description: str | None,
+):
+    """Replace every contact of an ACME account.
+
+    CONTACT is a URI such as mailto:ops@example.com.
+    """
+    if clear == bool(contacts):
+        raise click.UsageError("Give the new contacts, or --clear to remove them all.")
+    account_id = client.resolve.account(account_id)
+    data = client.accounts.set_contacts(
+        account_id, list(contacts), **given(description=description)
+    )
+    output(data, get_format(ctx))
 
 
 @accounts.command()
