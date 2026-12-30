@@ -194,6 +194,14 @@ The client exposes the following resource objects, each mapping to a group of Ad
 
 > Needs ACMEEH 2.5.0 or newer.
 
+#### `client.authorizations` (ACME Authorizations)
+
+| Method | Description |
+|--------|-------------|
+| `deactivate(authorization_id, *, description=None) -> dict` | Deactivate a `pending` or `valid` authorization, so that the account has to prove control of the name again. Certificates already issued stay valid. |
+
+> Needs an ACMEEH newer than 2.5.0.
+
 #### `client.audit` — Audit Log
 
 | Method                                                                | Description                                                                    |
@@ -573,6 +581,14 @@ acmeeh-admin orders cancel <ORDER> -d "INC-1234"          # Cancel a pending or 
 
 > The `orders` commands need ACMEEH 2.5.0 or newer.
 
+#### `authorizations` (ACME Authorizations)
+
+```bash
+acmeeh-admin authorizations deactivate <AUTHORIZATION> -d "INC-1234"  # The account must validate the name again (with confirmation, or --yes)
+```
+
+> Needs an ACMEEH newer than 2.5.0. Certificates already issued stay valid. `acmeeh-admin --format json orders get <ORDER>` shows the ID of each authorization.
+
 #### `audit` — Audit Log
 
 ```bash
@@ -611,7 +627,7 @@ acmeeh-admin eab get-profile <EAB>                        # Get assigned CSR pro
 
 In `eab list`, `ACCOUNTS` shows active/created accounts. The limit applies to created accounts, revoked ones included.
 
-`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account`, `accounts revoke` and `orders cancel`.
+`--description` (`-d`) records a reason or ticket number in the audit log. It is available on `eab create|revoke|rotate-hmac|set-policy|set-label|add-identifier|remove-identifier`, `identifiers create|delete|add-account|remove-account`, `accounts revoke`, `orders cancel` and `authorizations deactivate`.
 
 > These features need an ACMEEH server with migration `013_eab_lifecycle`. An older server silently ignores `--description` and `--max-accounts` on `eab create`.
 

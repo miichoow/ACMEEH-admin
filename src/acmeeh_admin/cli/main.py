@@ -9,6 +9,7 @@ import click
 from acmeeh_admin.cli.accounts import accounts
 from acmeeh_admin.cli.audit import audit
 from acmeeh_admin.cli.auth import login, logout
+from acmeeh_admin.cli.authorizations import authorizations
 from acmeeh_admin.cli.ca import ca
 from acmeeh_admin.cli.certificates import certificates
 from acmeeh_admin.cli.crl import crl
@@ -76,6 +77,7 @@ cli.add_command(users)
 cli.add_command(lockouts)
 cli.add_command(accounts)
 cli.add_command(orders)
+cli.add_command(authorizations)
 cli.add_command(audit)
 cli.add_command(eab)
 cli.add_command(identifiers)

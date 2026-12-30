@@ -29,6 +29,7 @@ class TestCliGroup:
             "accounts",
             "orders",
             "audit",
+            "authorizations",
             "eab",
             "identifiers",
             "profiles",

@@ -134,6 +134,15 @@ description_option = click.option(
 yes_option = click.option("--yes", is_flag=True, help="Do not ask for confirmation")
 
 
+def authorization_row(authz: dict[str, Any]) -> dict[str, Any]:
+    """Return an authorization for a table, its identifier written like a name."""
+    name = authz["identifier"]["value"]
+    if authz["wildcard"] and not name.startswith("*."):
+        name = f"*.{name}"
+    row = {k: v for k, v in authz.items() if k not in ("wildcard", "challenges")}
+    return {**row, "identifier": name}
+
+
 def given(**kwargs: Any) -> dict[str, Any]:
     """Return the options that the user gave (those that are not ``None``)."""
     return {name: value for name, value in kwargs.items() if value is not None}
