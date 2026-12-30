@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock
+
 import pytest
 
 from acmeeh_admin import AcmeehAdminError, AcmeehConnectionError
@@ -64,6 +66,21 @@ def test_an_empty_export_replaces_the_file(invoke, named, tmp_path):
     path.write_bytes(b"previous export")
     assert invoke("certificates", "export", "-o", str(path)).exit_code == 0
     assert path.read_bytes() == b""
+
+
+def test_a_disk_that_fills_up_at_the_end(invoke, named, tmp_path, monkeypatch):
+    """The last bytes are only written when the file is closed."""
+
+    def full(path, mode):
+        file = MagicMock()
+        file.close.side_effect = [OSError("No space left on device"), None]
+        return file
+
+    monkeypatch.setattr("acmeeh_admin.cli.certificates.open", full, raising=False)
+    result = invoke("certificates", "export", "-o", str(tmp_path / "out.csv"))
+    assert result.exit_code == 1
+    assert "No space left on device" in result.output
+    assert "exported" not in result.output
 
 
 def test_unwritable_file(invoke, named, tmp_path):

@@ -179,6 +179,7 @@ def export(
             cast(BinaryIO, file), format=export_format, **filters
         )
         file.write(b"")  # An empty export is a file too.
+        file.close()
     except OSError as exc:
         raise click.ClickException(f"Cannot write {output_file}: {exc}") from exc
     except AcmeehConnectionError:
