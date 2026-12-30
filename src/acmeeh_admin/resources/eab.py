@@ -9,12 +9,45 @@ from acmeeh_admin._http import quote_segment
 from acmeeh_admin.resources._base import BaseResource, with_description
 
 
+def _flag(value: bool | None) -> str | None:
+    """Return a boolean as the server reads it in a query."""
+    return None if value is None else str(value).lower()
+
+
 class EabResource(BaseResource):
     """EAB credential management."""
 
-    def list(self) -> builtins.list[dict[str, Any]]:
-        """List all EAB credentials."""
-        return self._http.get("/eab").json()
+    def list(
+        self,
+        *,
+        kid: str | None = None,
+        label: str | None = None,
+        revoked: bool | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """List the EAB credentials: all of them without *limit* and *offset*."""
+        return self._list(
+            "/eab",
+            kid=kid,
+            label=label,
+            revoked=_flag(revoked),
+            limit=limit,
+            offset=offset,
+        )
+
+    def list_all(
+        self,
+        *,
+        kid: str | None = None,
+        label: str | None = None,
+        revoked: bool | None = None,
+        limit: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of EAB credentials (``limit`` sets the page size)."""
+        return self._list_all(
+            "/eab", kid=kid, label=label, revoked=_flag(revoked), limit=limit
+        )
 
     def create(
         self,
@@ -99,11 +132,26 @@ class EabResource(BaseResource):
             json=with_description(None, description),
         )
 
-    def list_identifiers(self, eab_id: str) -> builtins.list[dict[str, Any]]:
-        """List allowed identifiers linked to an EAB credential."""
-        return self._http.get(
-            f"/eab/{quote_segment(eab_id)}/allowed-identifiers"
-        ).json()
+    def list_identifiers(
+        self, eab_id: str, *, limit: int | None = None, offset: int | None = None
+    ) -> builtins.list[dict[str, Any]]:
+        """List allowed identifiers linked to an EAB credential.
+
+        All of them without *limit* and *offset*.
+        """
+        return self._list(
+            f"/eab/{quote_segment(eab_id)}/allowed-identifiers",
+            limit=limit,
+            offset=offset,
+        )
+
+    def list_all_identifiers(
+        self, eab_id: str, *, limit: int | None = None
+    ) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of them (``limit`` sets the page size)."""
+        return self._list_all(
+            f"/eab/{quote_segment(eab_id)}/allowed-identifiers", limit=limit
+        )
 
     # -- EAB ↔ CSR profile linkage --
 

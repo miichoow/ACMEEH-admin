@@ -108,10 +108,12 @@ class AccountsResource(BaseResource):
         offset: int | None = None,
     ) -> builtins.list[dict[str, Any]]:
         """List the authorizations of an account, one page at a time."""
-        return self._http.get(
+        return self._list(
             f"/accounts/{quote_segment(account_id)}/authorizations",
-            params={"status": status, "limit": limit, "offset": offset},
-        ).json()
+            status=status,
+            limit=limit,
+            offset=offset,
+        )
 
     def list_all_authorizations(
         self,
@@ -121,12 +123,11 @@ class AccountsResource(BaseResource):
         limit: int | None = None,
     ) -> builtins.list[dict[str, Any]]:
         """Fetch every page of authorizations (``limit`` sets the page size)."""
-        return PaginatedIterator(
-            self._http,
+        return self._list_all(
             f"/accounts/{quote_segment(account_id)}/authorizations",
-            params={"status": status, "limit": limit},
-            by_offset=True,
-        ).collect()
+            status=status,
+            limit=limit,
+        )
 
     def set_contacts(
         self,

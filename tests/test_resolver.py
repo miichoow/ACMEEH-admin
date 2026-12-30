@@ -338,3 +338,13 @@ def test_same_value_with_two_types_is_told_apart(client, mocked_responses):
 def test_unicode_domain_is_mapped_like_the_server(client, mocked_responses, value):
     add_identifiers(mocked_responses, (ID1, "dns", "example.com"))
     assert client.resolve.identifier(value) == ID1
+
+
+def test_eab_asks_for_its_kid_only(client, mocked_responses):
+    mocked_responses.add(
+        responses.GET,
+        f"{ADMIN_PREFIX}/eab",
+        json=[{"id": ID1, "kid": "web"}],
+        match=[matchers.query_param_matcher({"kid": "web"})],
+    )
+    assert client.resolve.eab("web") == ID1

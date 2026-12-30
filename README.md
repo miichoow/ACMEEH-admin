@@ -218,7 +218,8 @@ The client exposes the following resource objects, each mapping to a group of Ad
 
 | Method                                                  | Description                                                         |
 |---------------------------------------------------------|---------------------------------------------------------------------|
-| `list() -> list[dict]`                                  | List all EAB credentials.                                           |
+| `list(*, kid, label, revoked, limit, offset) -> list[dict]` | List the EAB credentials. `kid` matches exactly, `label` matches a part in any case, `revoked` is a bool. |
+| `list_all(*, kid, label, revoked, limit) -> list[dict]` | Fetch every page of EAB credentials (`limit` sets the page size). |
 | `create(kid, label="", *, max_accounts=None, description=None) -> dict` | Create an EAB credential. Response includes the generated HMAC key. `max_accounts` is a number or `"unlimited"`. |
 | `get(cred_id) -> dict`                                  | Get a specific EAB credential by ID.                                |
 | `revoke(cred_id, *, description=None) -> dict` | Revoke an EAB credential and every account created with it. |
@@ -227,7 +228,8 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `set_label(cred_id, label, *, description=None) -> dict` | Change the label; an empty one removes it. Needs ACMEEH 2.5.0 or newer. |
 | `add_identifier(eab_id, identifier_id, *, description=None) -> None` | Link an allowed identifier to a credential.                         |
 | `remove_identifier(eab_id, identifier_id, *, description=None) -> None` | Unlink an allowed identifier from a credential.                     |
-| `list_identifiers(eab_id) -> list[dict]`                | List allowed identifiers linked to a credential.                    |
+| `list_identifiers(eab_id, *, limit, offset) -> list[dict]` | List allowed identifiers linked to a credential. |
+| `list_all_identifiers(eab_id, *, limit) -> list[dict]` | Fetch every page of them (`limit` sets the page size). |
 | `assign_csr_profile(eab_id, profile_id) -> None`        | Assign a CSR profile to a credential.                               |
 | `unassign_csr_profile(eab_id, profile_id) -> None`      | Remove the CSR profile assignment from a credential.                |
 | `get_csr_profile(eab_id) -> dict \| None`               | Get the CSR profile assigned to a credential. Returns `None` if no profile is assigned. |
@@ -373,9 +375,11 @@ Error attributes:
 
 List endpoints that support pagination return data via a `PaginatedIterator` internally. The resource methods handle this transparently — `list()` methods return the first page, while `list_all()` (where available) collects all pages into a flat list.
 
+`list()` of `client.eab` returns everything unless you pass `limit` or `offset`. Its filters and pages need an ACMEEH newer than 2.5.0: an older server ignores them and returns the whole list.
+
 The pagination follows the `Link: <url>;rel="next"` header convention. Only the query string of the link is used: every request is sent to the configured `base_url`, so pagination keeps working behind a reverse proxy that makes the server advertise an internal host name, and the bearer token is never sent to the host named in a link. `PaginatedIterator` implements the Python iterator protocol — each call to `__next__()` fetches the next page and returns its items as a list. The `collect()` method fetches all pages and returns a flat list.
 
-> **Note:** `list_all()` is available on `client.audit`, `client.accounts`, `client.orders` and `client.notifications`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. ACMEEH before 2.3 sends wrong links: these methods and `--all` work around it, but a cursor passed by hand (`audit list --cursor`, `list_page()`) skips entries there. In the CLI, `--all` does the same for `audit list`, `accounts list`, `orders list`, `notifications list` and `certificates search`.
+> **Note:** `list_all()` is available on `client.audit`, `client.accounts`, `client.orders`, `client.notifications` and `client.eab`; certificates use `client.certificates.search_all()`. Other resources return everything in a single response. ACMEEH before 2.3 sends wrong links: these methods and `--all` work around it, but a cursor passed by hand (`audit list --cursor`, `list_page()`) skips entries there. In the CLI, `--all` does the same for `audit list`, `accounts list`, `orders list`, `notifications list` and `certificates search`.
 
 ### Thread Safety
 
@@ -615,6 +619,8 @@ acmeeh-admin audit export --since 2024-01-01 --until 2024-02-01 -o audit.json  #
 
 ```bash
 acmeeh-admin eab list                                        # List all EAB credentials
+acmeeh-admin eab list --label cluster --not-revoked          # Filter by label and state (also --kid; ACMEEH newer than 2.5.0)
+acmeeh-admin eab list --limit 50 --offset 50                 # Paginate results (ACMEEH newer than 2.5.0)
 acmeeh-admin eab create <KID>                                # Create EAB credential
 acmeeh-admin eab create <KID> --label "prod-01"              # Create with label
 acmeeh-admin eab create <KID> --max-accounts 3 -d "INC-1234"  # Limit the accounts, record a ticket

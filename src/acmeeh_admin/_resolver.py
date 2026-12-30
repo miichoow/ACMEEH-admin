@@ -130,7 +130,8 @@ class Resolver:
         value = str(value)
         if _is_uuid(value):
             return value
-        rows = self._client.eab.list()
+        # Compared again below: ACMEEH up to 2.5.0 ignores the filter.
+        rows = self._client.eab.list(kid=value)
         return _only(
             "EAB credential", value, (r["id"] for r in rows if r["kid"] == value)
         )

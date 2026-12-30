@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import click
 
 from acmeeh_admin.cli._helpers import (
@@ -9,6 +11,7 @@ from acmeeh_admin.cli._helpers import (
     get_format,
     given,
     handle_errors,
+    page_options,
     pass_client,
 )
 from acmeeh_admin.cli.output import output
@@ -51,12 +54,27 @@ def eab():
 
 
 @eab.command("list")
+@click.option("--kid", default=None, help="Filter by kid (exact match)")
+@click.option("--label", default=None, help="Filter by part of the label")
+@click.option(
+    "--revoked/--not-revoked", default=None, help="Only revoked ones, or only others"
+)
+@page_options
 @handle_errors
 @pass_client
 @click.pass_context
-def list_eab(ctx, client: AcmeehAdminClient):
-    """List all EAB credentials."""
-    data = client.eab.list()
+def list_eab(
+    ctx,
+    client: AcmeehAdminClient,
+    kid: str | None,
+    label: str | None,
+    revoked: bool | None,
+    page: dict[str, Any],
+    fetch_all: bool,
+):
+    """List EAB credentials, all of them without --limit and --offset."""
+    method = client.eab.list_all if fetch_all else client.eab.list
+    data = method(**given(kid=kid, label=label, revoked=revoked), **page)
     fmt = get_format(ctx)
     output(
         [_table_row(c) for c in data] if fmt == "table" else data,
@@ -255,13 +273,18 @@ def remove_identifier(
 
 @eab.command("list-identifiers")
 @click.argument("eab_id", metavar="EAB")
+@page_options
 @handle_errors
 @pass_client
 @click.pass_context
-def list_identifiers(ctx, client: AcmeehAdminClient, eab_id: str):
+def list_identifiers(
+    ctx, client: AcmeehAdminClient, eab_id: str, page: dict[str, Any], fetch_all: bool
+):
     """List allowed identifiers linked to an EAB credential."""
     eab_id = client.resolve.eab(eab_id)
-    data = client.eab.list_identifiers(eab_id)
+    resource = client.eab
+    method = resource.list_all_identifiers if fetch_all else resource.list_identifiers
+    data = method(eab_id, **page)
     output(
         data,
         get_format(ctx),
