@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sys
-from typing import Any
+from typing import Any, BinaryIO, cast
 
 import click
 
@@ -120,6 +120,30 @@ def search(
     )
 
 
+class _FileOnFirstWrite:
+    """A file that is opened, and emptied, by the first write.
+
+    A request that the server refuses must not destroy an existing file.
+    """
+
+    def __init__(self, path: str) -> None:
+        self._path = path
+        self._file: BinaryIO | None = None
+
+    @property
+    def opened(self) -> bool:
+        return self._file is not None
+
+    def write(self, data: bytes) -> int:
+        if self._file is None:
+            self._file = open(self._path, "wb")
+        return self._file.write(data)
+
+    def close(self) -> None:
+        if self._file is not None:
+            self._file.close()
+
+
 @certificates.command()
 @click.option(
     "--as",
@@ -149,14 +173,20 @@ def export(
         client.certificates.export(stdout, format=export_format, **filters)
         stdout.flush()
         return
+    file = _FileOnFirstWrite(output_file)
     try:
-        with open(output_file, "wb") as f:
-            client.certificates.export(f, format=export_format, **filters)
+        client.certificates.export(
+            cast(BinaryIO, file), format=export_format, **filters
+        )
+        file.write(b"")  # An empty export is a file too.
     except OSError as exc:
         raise click.ClickException(f"Cannot write {output_file}: {exc}") from exc
     except AcmeehConnectionError:
-        click.echo(f"{output_file} is missing or incomplete.", err=True)
+        if file.opened:
+            click.echo(f"{output_file} is incomplete.", err=True)
         raise
+    finally:
+        file.close()
     click.echo(f"Certificates exported to {output_file}")
 
 

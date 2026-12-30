@@ -33,12 +33,37 @@ def test_file(invoke, named, tmp_path):
 def test_an_interrupted_export_says_that_the_file_is_incomplete(
     invoke, named, tmp_path
 ):
-    named.certificates.export.side_effect = AcmeehConnectionError("interrupted")
+    def interrupted(file, **kwargs):
+        file.write(b"first")
+        raise AcmeehConnectionError("interrupted")
+
+    named.certificates.export.side_effect = interrupted
     path = tmp_path / "out.csv"
     result = invoke("certificates", "export", "-o", str(path))
     assert result.exit_code == 1
     assert "incomplete" in result.output
     assert "interrupted" in result.output
+
+
+@pytest.mark.parametrize(
+    "error", [AcmeehAdminError(400, "bad filter"), AcmeehConnectionError("refused")]
+)
+def test_a_refused_export_leaves_an_existing_file_alone(invoke, named, tmp_path, error):
+    named.certificates.export.side_effect = error
+    path = tmp_path / "out.csv"
+    path.write_bytes(b"previous export")
+    result = invoke("certificates", "export", "-o", str(path))
+    assert result.exit_code == 1
+    assert path.read_bytes() == b"previous export"
+    assert "incomplete" not in result.output
+
+
+def test_an_empty_export_replaces_the_file(invoke, named, tmp_path):
+    named.certificates.export.side_effect = None
+    path = tmp_path / "out.csv"
+    path.write_bytes(b"previous export")
+    assert invoke("certificates", "export", "-o", str(path)).exit_code == 0
+    assert path.read_bytes() == b""
 
 
 def test_unwritable_file(invoke, named, tmp_path):
