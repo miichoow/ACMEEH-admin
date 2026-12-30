@@ -33,8 +33,8 @@ def test_the_question_names_the_certificate(invoke, mock_client, answer, code, c
     assert "www.example.com" in result.stderr
     assert mock_client.certificates.revoke.call_count == calls
     if calls:
-        # The runner echoes the answer before the JSON.
-        shown = json.loads(result.stdout.partition("\n")[2])
+        # The runner of click before 8.5 echoes the answer to stdout, before the JSON.
+        shown = json.loads(result.stdout[result.stdout.index("{") :])
         assert shown["revoked_at"] == "2026-12-30"
 
 
