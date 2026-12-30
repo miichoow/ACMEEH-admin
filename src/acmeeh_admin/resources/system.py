@@ -14,6 +14,18 @@ class SystemResource(BaseResource):
         """Count the accounts, orders and certificates by state."""
         return self._http.get("/stats").json()
 
+    def get_timeseries(
+        self, *, since: str | None = None, until: str | None = None
+    ) -> dict[str, Any]:
+        """Count the orders and certificates of each day (UTC).
+
+        *since* and *until* are dates (``YYYY-MM-DD``), both included.  The default
+        is the last 30 days.
+        """
+        return self._http.get(
+            "/stats/timeseries", params={"since": since, "until": until}
+        ).json()
+
     def get_status(self) -> dict[str, Any]:
         """Get the version and the CA, database pool, worker and hook states.
 

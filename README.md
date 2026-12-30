@@ -325,6 +325,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method | Description |
 |--------|-------------|
 | `get_stats() -> dict` | Count the accounts, orders and certificates by state. |
+| `get_timeseries(*, since=None, until=None) -> dict` | Count the orders and certificates of each day (UTC), under `days`. `since` and `until` are dates (`YYYY-MM-DD`), both included; the default is the last 30 days. Needs an ACMEEH newer than 2.5.0. |
 | `get_status() -> dict` | Get the version and the state of the CA circuit breaker, database pool, workers and hooks (`hooks` needs an ACMEEH newer than 2.5.0). Describes the one server process that answers, named by `hostname` and `pid`. |
 
 > Needs ACMEEH 2.5.0 or newer.
@@ -760,6 +761,8 @@ acmeeh-admin ca test-sign --yes                  # Without confirmation (scripti
 
 ```bash
 acmeeh-admin system stats                        # Accounts, orders and certificates by state
+acmeeh-admin system timeseries                   # Orders and certificates per day, last 30 days (ACMEEH newer than 2.5.0)
+acmeeh-admin system timeseries --since 2027-01-01 --until 2027-03-31  # Dates in the future show the certificates that will expire
 acmeeh-admin system status                       # Version, circuit breaker, database pool, workers and hook counters of the process that answers
 ```
 
@@ -1319,6 +1322,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | Method | Path             | Library Method                | CLI Command      |
 |--------|------------------|-------------------------------|------------------|
 | GET    | `/stats`         | `client.system.get_stats()`   | `system stats`   |
+| GET    | `/stats/timeseries` | `client.system.get_timeseries()` | `system timeseries` |
 | GET    | `/system/status` | `client.system.get_status()`  | `system status`  |
 
 ---
