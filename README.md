@@ -271,6 +271,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | Method                                                    | Description                                                                                                                    |
 |-----------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
 | `search(**filters) -> list[dict]`                         | Search certificates. Filters: `account_id`, `serial`, `fingerprint`, `status`, `domain`, `eab_kid`, `public_key_fingerprint`, `expiring_before`, `issued_before`, `issued_after`, `limit`, `offset`. |
+| `export(file, *, format="ndjson", **filters) -> None` | Write every matching certificate, without its PEM, to a file opened in binary mode, as `"ndjson"` or `"csv"`. Takes the filters of `search()` except `limit` and `offset`. Raises `AcmeehConnectionError` when the transfer is interrupted; the file is then incomplete. Needs an ACMEEH newer than 2.5.0. |
 | `get_by_serial(serial) -> dict`                           | Get a certificate by serial number.                                                                                            |
 | `get_by_fingerprint(fingerprint) -> dict`                 | Get a certificate by SHA-256 fingerprint (hex).                                                                                |
 | `get_by_id(certificate_id) -> dict` | Get a certificate by its ID, which is the `certificate_id` of an order. Needs an ACMEEH newer than 2.5.0. |
@@ -703,6 +704,8 @@ acmeeh-admin certificates search --all --limit 100                # Every page
 acmeeh-admin certificates search --eab-kid web-prod-01             # Accounts created with this EAB (ACMEEH newer than 2.5.0)
 acmeeh-admin certificates search --issued-after 2026-12-01 --issued-before 2027-01-01  # By issue date (ACMEEH newer than 2.5.0)
 acmeeh-admin certificates search --public-key-fingerprint <SHA256_HEX>  # Every certificate of one key (ACMEEH newer than 2.5.0)
+acmeeh-admin certificates export --as csv -o certificates.csv      # Export the inventory, with the filters of "search" (ACMEEH newer than 2.5.0)
+acmeeh-admin certificates export --status active | jq -r .serial_number  # NDJSON on stdout by default, whatever --format is
 acmeeh-admin certificates get <SERIAL>                             # Get by serial number
 acmeeh-admin certificates get-by-fingerprint <SHA256_HEX>          # Get by fingerprint
 acmeeh-admin certificates get-by-id <CERTIFICATE>                  # Get by ID, the certificate_id shown by "orders get" (ACMEEH newer than 2.5.0)
@@ -813,6 +816,7 @@ Mutation commands (create, update, delete, assign, etc.) print specific messages
 | `eab assign-profile`              | `OK`                                                    |
 | `eab unassign-profile`            | `OK` (or `No CSR profile assigned to this EAB credential.` if none exists) |
 | `audit export -o <file>`          | `Exported <N> entries to <file>`                        |
+| `certificates export -o <file>`   | `Certificates exported to <file>`                       |
 | `certificates pem -o <file>`      | `Certificate chain written to <file>`                   |
 
 Commands that return structured data (`create`, `get`, `list`, `search`, `me`, `reset-password`, `retry`, `purge`, `rebuild`, `status`, `set`, `revoke`, etc.) print the response in the selected `--format` (table or JSON).
@@ -1274,6 +1278,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | Method | Path                                       | Library Method                          | CLI Command                        |
 |--------|--------------------------------------------|-----------------------------------------|------------------------------------|
 | GET    | `/certificates`                            | `client.certificates.search()`          | `certificates search`              |
+| GET    | `/certificates/export`                     | `client.certificates.export()`          | `certificates export`              |
 | GET    | `/certificates/{serial}`                   | `client.certificates.get_by_serial()`   | `certificates get`                 |
 | GET    | `/certificates/by-fingerprint/{fp}`        | `client.certificates.get_by_fingerprint()` | `certificates get-by-fingerprint` |
 | GET    | `/certificates/{serial}/pem`               | `client.certificates.get_pem()`         | `certificates pem`                 |

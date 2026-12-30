@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, BinaryIO
+
+import requests
 
 from acmeeh_admin._http import quote_segment
 from acmeeh_admin._pagination import PaginatedIterator
+from acmeeh_admin.exceptions import AcmeehAdminError, AcmeehConnectionError
 from acmeeh_admin.resources._base import BaseResource, with_description
 
 
@@ -31,6 +34,42 @@ class CertificatesResource(BaseResource):
         return PaginatedIterator(
             self._http, "/certificates", params=params, by_offset=True
         ).collect()
+
+    def export(self, file: BinaryIO, *, format: str = "ndjson", **filters: Any) -> None:
+        """Write every matching certificate to a binary *file*, as ``ndjson`` or ``csv``.
+
+        Accepts the filters of :meth:`search`, except ``limit`` and ``offset``.
+        The PEM chains are left out.  When the transfer is interrupted, *file* has
+        the beginning of the export and ``AcmeehConnectionError`` is raised.
+        """
+        params = {k: v for k, v in filters.items() if v is not None}
+        media_type = "text/csv" if format == "csv" else "application/x-ndjson"
+        try:
+            resp = self._http.download(
+                "/certificates/export", media_type, params={**params, "format": format}
+            )
+        except AcmeehAdminError as exc:
+            if exc.status_code != 404:
+                raise
+            # An older server takes "export" for a serial number.
+            raise AcmeehAdminError(
+                status_code=404,
+                detail="This server cannot export certificates; "
+                "it needs an ACMEEH newer than 2.5.0",
+                response=exc.response,
+            ) from exc
+        with resp:
+            chunks = resp.iter_content(chunk_size=65536)
+            while True:
+                try:
+                    chunk = next(chunks, None)
+                except requests.RequestException as exc:
+                    raise AcmeehConnectionError(
+                        f"The export was interrupted: {exc}"
+                    ) from exc
+                if chunk is None:
+                    return
+                file.write(chunk)
 
     def get_by_serial(self, serial: str) -> dict[str, Any]:
         """Get a certificate by serial number."""

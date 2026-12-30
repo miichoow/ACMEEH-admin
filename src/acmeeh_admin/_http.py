@@ -302,6 +302,19 @@ class HttpSession:
         """GET a document that is not JSON and must be of type *media_type*."""
         return self._send("GET", self._url(path), media_type=media_type).text
 
+    def download(
+        self, path: str, media_type: str, *, params: dict[str, Any] | None = None
+    ) -> requests.Response:
+        """GET a large document of type *media_type*, to read piece by piece."""
+        return self._send(
+            "GET",
+            self._url(path),
+            params=params,
+            media_type=media_type,
+            stream=True,
+            slow=True,
+        )
+
     def post(
         self,
         path: str,

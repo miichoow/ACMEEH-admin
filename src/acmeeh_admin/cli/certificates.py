@@ -18,6 +18,43 @@ from acmeeh_admin.cli._helpers import (
 )
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
+from acmeeh_admin.exceptions import AcmeehConnectionError
+
+
+def _filter_options(f):
+    """Decorator that adds the filters of a certificate search."""
+    options = [
+        click.option("--domain", default=None, help="Filter by domain"),
+        click.option(
+            "--status",
+            type=click.Choice(["active", "revoked", "expired"]),
+            default=None,
+            help="Filter by status",
+        ),
+        click.option(
+            "--account-id",
+            default=None,
+            help="Filter by account ID, thumbprint or EAB kid",
+        ),
+        click.option("--serial", default=None, help="Filter by serial number"),
+        click.option(
+            "--fingerprint", default=None, help="Filter by SHA-256 fingerprint (hex)"
+        ),
+        click.option(
+            "--public-key-fingerprint",
+            default=None,
+            help="Filter by SHA-256 of the public key (hex)",
+        ),
+        click.option(
+            "--eab-kid", default=None, help="Filter by EAB kid of the account"
+        ),
+        click.option("--expiring-before", default=None, help="Filter by expiry date"),
+        click.option("--issued-before", default=None, help="Issued before this date"),
+        click.option("--issued-after", default=None, help="Issued after this date"),
+    ]
+    for option in reversed(options):
+        f = option(f)
+    return f
 
 
 @click.group()
@@ -26,29 +63,7 @@ def certificates():
 
 
 @certificates.command()
-@click.option("--domain", default=None, help="Filter by domain")
-@click.option(
-    "--status",
-    type=click.Choice(["active", "revoked", "expired"]),
-    default=None,
-    help="Filter by status",
-)
-@click.option(
-    "--account-id",
-    default=None,
-    help="Filter by account ID, thumbprint or EAB kid",
-)
-@click.option("--serial", default=None, help="Filter by serial number")
-@click.option("--fingerprint", default=None, help="Filter by SHA-256 fingerprint (hex)")
-@click.option(
-    "--public-key-fingerprint",
-    default=None,
-    help="Filter by SHA-256 of the public key (hex)",
-)
-@click.option("--eab-kid", default=None, help="Filter by EAB kid of the account")
-@click.option("--expiring-before", default=None, help="Filter by expiry date")
-@click.option("--issued-before", default=None, help="Issued before this date")
-@click.option("--issued-after", default=None, help="Issued after this date")
+@_filter_options
 @click.option(
     "--limit", type=int, default=None, help="Max results (page size with --all)"
 )
@@ -103,6 +118,46 @@ def search(
         get_format(ctx),
         columns=["serial_number", "san_values", "not_after", "revoked_at"],
     )
+
+
+@certificates.command()
+@click.option(
+    "--as",
+    "export_format",
+    type=click.Choice(["ndjson", "csv"]),
+    default="ndjson",
+    show_default=True,
+    help="Format of the export",
+)
+@click.option("--output-file", "-o", default=None, help="Write to a file")
+@_filter_options
+@handle_errors
+@pass_client
+def export(
+    client: AcmeehAdminClient,
+    export_format: str,
+    output_file: str | None,
+    account_id: str | None,
+    **filters: Any,
+):
+    """Export every matching certificate as NDJSON or CSV, whatever --format is."""
+    if account_id is not None:
+        account_id = client.resolve.account(account_id)
+    filters = given(account_id=account_id, **filters)
+    if output_file is None:
+        stdout = click.get_binary_stream("stdout")
+        client.certificates.export(stdout, format=export_format, **filters)
+        stdout.flush()
+        return
+    try:
+        with open(output_file, "wb") as f:
+            client.certificates.export(f, format=export_format, **filters)
+    except OSError as exc:
+        raise click.ClickException(f"Cannot write {output_file}: {exc}") from exc
+    except AcmeehConnectionError:
+        click.echo(f"{output_file} is missing or incomplete.", err=True)
+        raise
+    click.echo(f"Certificates exported to {output_file}")
 
 
 @certificates.command()
