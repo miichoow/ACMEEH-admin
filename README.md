@@ -253,6 +253,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `search(**filters) -> list[dict]`                         | Search certificates. Filters: `account_id`, `serial`, `fingerprint`, `status`, `domain`, `expiring_before`, `limit`, `offset`. |
 | `get_by_serial(serial) -> dict`                           | Get a certificate by serial number.                                                                                            |
 | `get_by_fingerprint(fingerprint) -> dict`                 | Get a certificate by SHA-256 fingerprint (hex).                                                                                |
+| `get_by_id(certificate_id) -> dict` | Get a certificate by its ID, which is the `certificate_id` of an order. Needs an ACMEEH newer than 2.5.0. |
 | `get_pem(serial) -> str` | Download the PEM chain that the ACME client received, leaf first. Needs ACMEEH 2.5.0 or newer. |
 | `search_all(**filters) -> list[dict]`                     | Like `search()`, but follows `Link` headers and returns every page (`limit` sets the page size). |
 | `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (one of 0, 1, 2, 3, 4, 5, 9, 10; 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. |
@@ -655,6 +656,7 @@ acmeeh-admin certificates search --fingerprint <SHA256_HEX>       # Filter by fi
 acmeeh-admin certificates search --all --limit 100                # Every page
 acmeeh-admin certificates get <SERIAL>                             # Get by serial number
 acmeeh-admin certificates get-by-fingerprint <SHA256_HEX>          # Get by fingerprint
+acmeeh-admin certificates get-by-id <CERTIFICATE>                  # Get by ID, the certificate_id shown by "orders get" (ACMEEH newer than 2.5.0)
 acmeeh-admin certificates pem <SERIAL>                             # Print the PEM chain, whatever --format is (ACMEEH 2.5.0 or newer)
 acmeeh-admin certificates pem <SERIAL> -o chain.pem                # Write it to a file
 acmeeh-admin certificates bulk-revoke '{"domain":"old.example.com"}' --dry-run  # Preview

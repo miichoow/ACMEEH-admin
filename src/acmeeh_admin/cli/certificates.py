@@ -106,6 +106,17 @@ def get_by_fingerprint(ctx, client: AcmeehAdminClient, fingerprint: str):
     output(data, get_format(ctx))
 
 
+@certificates.command("get-by-id")
+@click.argument("certificate_id", metavar="CERTIFICATE")
+@handle_errors
+@pass_client
+@click.pass_context
+def get_by_id(ctx, client: AcmeehAdminClient, certificate_id: str):
+    """Get a certificate by its ID, the certificate_id of an order."""
+    data = client.certificates.get_by_id(certificate_id)
+    output(data, get_format(ctx))
+
+
 @certificates.command()
 @click.argument("serial")
 @click.option(

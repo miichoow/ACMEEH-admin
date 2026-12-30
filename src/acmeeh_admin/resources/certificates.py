@@ -41,6 +41,12 @@ class CertificatesResource(BaseResource):
             f"/certificates/by-fingerprint/{quote_segment(fingerprint)}",
         ).json()
 
+    def get_by_id(self, certificate_id: str) -> dict[str, Any]:
+        """Get a certificate by its ID, the ``certificate_id`` of an order."""
+        return self._http.get(
+            f"/certificates/by-id/{quote_segment(certificate_id)}"
+        ).json()
+
     def get_pem(self, serial: str) -> str:
         """Download the PEM chain that the ACME client received, leaf first."""
         return self._http.get_text(
