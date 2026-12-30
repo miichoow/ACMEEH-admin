@@ -326,6 +326,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 |--------|-------------|
 | `get_stats() -> dict` | Count the accounts, orders and certificates by state. |
 | `get_timeseries(*, since=None, until=None) -> dict` | Count the orders and certificates of each day (UTC), under `days`. `since` and `until` are dates (`YYYY-MM-DD`), both included; the default is the last 30 days. Needs an ACMEEH newer than 2.5.0. |
+| `get_config() -> dict` | Get the settings of the one server process that answers: `settings`, without the secrets, and `hidden`, the names of the settings left out. Needs an ACMEEH newer than 2.5.0. |
 | `get_status() -> dict` | Get the version and the state of the CA circuit breaker, database pool, workers and hooks (`hooks` needs an ACMEEH newer than 2.5.0). Describes the one server process that answers, named by `hostname` and `pid`. |
 
 > Needs ACMEEH 2.5.0 or newer.
@@ -764,6 +765,7 @@ acmeeh-admin system stats                        # Accounts, orders and certific
 acmeeh-admin system timeseries                   # Orders and certificates per day, last 30 days (ACMEEH newer than 2.5.0)
 acmeeh-admin system timeseries --since 2027-01-01 --until 2027-03-31  # Dates in the future show the certificates that will expire
 acmeeh-admin system status                       # Version, circuit breaker, database pool, workers and hook counters of the process that answers
+acmeeh-admin system config                       # Settings of the process that answers, without the secrets (ACMEEH newer than 2.5.0)
 ```
 
 > The `system` commands need ACMEEH 2.5.0 or newer. The hook errors only count hooks that raise an exception: those that come with ACMEEH write their failures to the server log instead.
@@ -1324,6 +1326,7 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/stats`         | `client.system.get_stats()`   | `system stats`   |
 | GET    | `/stats/timeseries` | `client.system.get_timeseries()` | `system timeseries` |
 | GET    | `/system/status` | `client.system.get_status()`  | `system status`  |
+| GET    | `/system/config` | `client.system.get_config()`  | `system config`  |
 
 ---
 

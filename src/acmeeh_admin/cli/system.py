@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import click
 
 from acmeeh_admin.cli._helpers import get_format, given, handle_errors, pass_client
@@ -64,3 +66,35 @@ def status(ctx, client: AcmeehAdminClient):
             columns=["hook", "dispatched", "errors", "events"],
             full=["hook", "events"],
         )
+
+
+def _one_line_each(value: Any, name: str = "") -> dict[str, Any]:
+    """Return every setting under its dotted name; the entries of a list are numbered."""
+    if isinstance(value, list) and any(isinstance(v, dict) for v in value):
+        value = {str(i): v for i, v in enumerate(value)}
+    if isinstance(value, dict) and value:
+        lines: dict[str, Any] = {}
+        for key, item in value.items():
+            lines.update(_one_line_each(item, f"{name}.{key}" if name else str(key)))
+        return lines
+    if isinstance(value, list):
+        value = ", ".join(str(v) for v in value)
+    return {name: None if value == {} else value}
+
+
+@system.command()
+@handle_errors
+@pass_client
+@click.pass_context
+def config(ctx, client: AcmeehAdminClient):
+    """Show the settings of the process that answers, without the secrets."""
+    data = client.system.get_config()
+    fmt = get_format(ctx)
+    if fmt == "table":
+        data = {
+            "hostname": data["hostname"],
+            "pid": data["pid"],
+            **_one_line_each(data["settings"]),
+            **dict.fromkeys(data["hidden"], "(hidden)"),
+        }
+    output(data, fmt)

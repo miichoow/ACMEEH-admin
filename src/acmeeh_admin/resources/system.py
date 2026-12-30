@@ -26,6 +26,13 @@ class SystemResource(BaseResource):
             "/stats/timeseries", params={"since": since, "until": until}
         ).json()
 
+    def get_config(self) -> dict[str, Any]:
+        """Get the ``settings`` in use, and the names of the ``hidden`` ones.
+
+        The answer describes the one server process that handled the request.
+        """
+        return self._http.get("/system/config").json()
+
     def get_status(self) -> dict[str, Any]:
         """Get the version and the CA, database pool, worker and hook states.
 
