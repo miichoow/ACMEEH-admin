@@ -356,9 +356,9 @@ def bulk_revoke(
 
     The filter must not be empty. A dry run is always made first: the number of
     matching certificates is shown and, unless --yes is given, confirmed before
-    anything is revoked. Exits with code 1 when some of the matching
-    certificates were not revoked, for example because there are more than the
-    server handles in one request: run the command again for the others.
+    anything is revoked. The server stops after some time: the request is
+    repeated until no certificate is left, or one cannot be revoked. Exits with
+    code 1 when some of the matching certificates were not revoked.
     """
     filter_json = _resolve_filter(client, filter_json)
     preview = client.certificates.bulk_revoke(filter_json, reason=reason, dry_run=True)
@@ -375,16 +375,28 @@ def bulk_revoke(
     data = client.certificates.bulk_revoke(
         filter_json, reason=reason, dry_run=False, confirm_count=count
     )
-    output(data, get_format(ctx))
+    # An ACMEEH before 2.6.0 has no "remaining".
     remaining = data.get("remaining", 0)
+    while remaining and data["revoked"] and not data["errors"]:
+        # Said now: the next request may fail.
+        click.echo(f"{count - remaining} of {count} revoked.", err=True)
+        done = data["revoked"]
+        data = client.certificates.bulk_revoke(
+            filter_json, reason=reason, dry_run=False, confirm_count=remaining
+        )
+        remaining = data["remaining"]
+        progress = data["revoked"]
+        data = {**data, "revoked": done + progress, "total_matched": count}
+        if not progress:
+            break
+    output(data, get_format(ctx))
     if data.get("errors"):
         # The server lists 50 errors at most: only the counts give the total.
         failed = data["total_matched"] - data["revoked"] - remaining
         click.echo(f"Error: {failed} certificate(s) could not be revoked.", err=True)
     if remaining:
         click.echo(
-            f"Error: {remaining} certificate(s) are left, more than the server "
-            "handles in one request. Run the command again.",
+            f"Error: {remaining} certificate(s) are left. Run the command again.",
             err=True,
         )
     if data.get("errors") or remaining:

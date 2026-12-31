@@ -159,8 +159,9 @@ class CertificatesResource(BaseResource):
                 server when more than 100 certificates match (run with
                 ``dry_run=True`` first to obtain it).
 
-        The server handles a limited number of certificates per request.  When
-        ``remaining`` in the answer is not 0, call again for the others.
+        The server stops after a limited time or number of certificates.  When
+        ``remaining`` in the answer is not 0, call again for the others, with
+        that number as *confirm_count*.
         """
         body: dict[str, Any] = {"filter": filter, "dry_run": dry_run}
         if reason is not None:

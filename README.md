@@ -280,7 +280,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get_pem(serial) -> str` | Download the PEM chain that the ACME client received, leaf first. Needs ACMEEH 2.5.0 or newer. |
 | `revoke(serial, *, reason=None, description=None) -> dict` | Revoke one certificate and return it. `reason` is an RFC 5280 revocation reason code. Needs ACMEEH 2.6.0 or newer. |
 | `search_all(**filters) -> list[dict]`                     | Like `search()`, but follows `Link` headers and returns every page (`limit` sets the page size). |
-| `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (one of 0, 1, 2, 3, 4, 5, 9, 10; 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. One request revokes at most 10,000 certificates: while `remaining` in the answer is not 0, call it again (ACMEEH before 2.6.0 does not report the rest). |
+| `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (one of 0, 1, 2, 3, 4, 5, 9, 10; 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. One request stops after 15 seconds or 10,000 certificates: while `remaining` in the answer is not 0, call it again with that number as `confirm_count`. The CLI does so by itself. ACMEEH before 2.6.0 has no `remaining`. |
 | `request_renewal(filter, *, dry_run=False, confirm_count=None, description=None) -> dict` | Ask the ACME clients to renew the matching certificates now, through ARI. The certificates stay valid. `filter`, `dry_run` and `confirm_count` work as in `bulk_revoke()`. Needs ACMEEH 2.6.0 or newer with ARI enabled. |
 
 > **Note:** `certificates search --fingerprint <SHA256_HEX>` filters the listing; `certificates get-by-fingerprint <SHA256_HEX>` fetches a single certificate.
@@ -838,7 +838,7 @@ Commands that return structured data (`create`, `get`, `list`, `search`, `me`, `
 | Code | Meaning |
 |------|---------|
 | `0`  | Success |
-| `1`  | Error — API error, connection failure, certificates that `bulk-revoke` could not revoke (listed under `errors`) or left for another run (`remaining`), a notification that `notifications retry <NOTIFICATION>` could not send, a name that `accounts check-identifier` refuses, unreadable config file, or missing configuration |
+| `1`  | Error — API error, connection failure, certificates that `bulk-revoke` could not revoke (listed under `errors`) or did not get to (`remaining`), a notification that `notifications retry <NOTIFICATION>` could not send, a name that `accounts check-identifier` refuses, unreadable config file, or missing configuration |
 | `2`  | Usage error — invalid option or argument (for example an unknown `--status`, invalid JSON for `FILTER_JSON`, or `users update` with nothing to update) |
 
 All API errors and connection failures are caught by the `handle_errors` decorator and printed to stderr before exiting with code 1. Missing server URL also exits with code 1.

@@ -98,26 +98,45 @@ class TestBulkRevoke:
         assert result.exit_code == 0
         assert result.stderr == ""
 
-    @pytest.mark.parametrize("failed", [0, 2])
-    def test_bulk_revoke_tells_when_certificates_remain(
-        self, invoke, mock_client, failed
-    ):
-        errors = [{"serial_number": "a", "error": "CA error"}] * failed
+    @staticmethod
+    def _answer(revoked, remaining, failed=0):
+        return {
+            "revoked": revoked,
+            "errors": [{"serial_number": "a", "error": "CA error"}] * failed,
+            "total_matched": revoked + remaining + failed,
+            "remaining": remaining,
+        }
+
+    def test_bulk_revoke_goes_on_until_nothing_remains(self, invoke, mock_client):
+        revoke = mock_client.certificates.bulk_revoke
+        revoke.side_effect = [
+            {**self.PREVIEW, "matching_certificates": 2500},
+            self._answer(1000, 1500),
+            self._answer(1000, 500),
+            self._answer(500, 0),
+        ]
+        result = invoke(
+            "--format", "json", "certificates", "bulk-revoke", '{"eab_kid":"a"}', "-y"
+        )
+        assert result.exit_code == 0
+        assert json.loads(result.stdout) == self._answer(2500, 0)
+        assert "1000 of 2500" in result.stderr
+        counts = [c.kwargs["confirm_count"] for c in revoke.call_args_list[1:]]
+        assert counts == [2500, 1500, 500]
+
+    @pytest.mark.parametrize("last", [_answer(10, 480, failed=10), _answer(0, 500)])
+    def test_bulk_revoke_stops_on_failures(self, invoke, mock_client, last):
+        """The same certificates would fail again and again."""
         mock_client.certificates.bulk_revoke.side_effect = [
-            {**self.PREVIEW, "matching_certificates": 12000},
-            {
-                "revoked": 10000 - failed,
-                "errors": errors,
-                "total_matched": 12000,
-                "remaining": 2000,
-            },
+            {**self.PREVIEW, "matching_certificates": 1500},
+            self._answer(1000, 500),
+            last,
         ]
         result = invoke("certificates", "bulk-revoke", '{"eab_kid":"a"}', "--yes")
         assert result.exit_code == 1
-        assert "2000 certificate(s) are left" in result.stderr
-        assert ("2 certificate(s) could not be revoked" in result.stderr) is bool(
-            failed
-        )
+        assert f"{last['remaining']} certificate(s) are left" in result.stderr
+        failed = "10 certificate(s) could not be revoked" in result.stderr
+        assert failed is bool(last["errors"])
 
     def test_dry_run_only_previews(self, invoke, mock_client):
         mock_client.certificates.bulk_revoke.return_value = self.PREVIEW
