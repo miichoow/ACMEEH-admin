@@ -98,6 +98,27 @@ class TestBulkRevoke:
         assert result.exit_code == 0
         assert result.stderr == ""
 
+    @pytest.mark.parametrize("failed", [0, 2])
+    def test_bulk_revoke_tells_when_certificates_remain(
+        self, invoke, mock_client, failed
+    ):
+        errors = [{"serial_number": "a", "error": "CA error"}] * failed
+        mock_client.certificates.bulk_revoke.side_effect = [
+            {**self.PREVIEW, "matching_certificates": 12000},
+            {
+                "revoked": 10000 - failed,
+                "errors": errors,
+                "total_matched": 12000,
+                "remaining": 2000,
+            },
+        ]
+        result = invoke("certificates", "bulk-revoke", '{"eab_kid":"a"}', "--yes")
+        assert result.exit_code == 1
+        assert "2000 certificate(s) are left" in result.stderr
+        assert ("2 certificate(s) could not be revoked" in result.stderr) is bool(
+            failed
+        )
+
     def test_dry_run_only_previews(self, invoke, mock_client):
         mock_client.certificates.bulk_revoke.return_value = self.PREVIEW
         filt = json.dumps({"domain": "test.com"})

@@ -150,7 +150,7 @@ class CertificatesResource(BaseResource):
 
         Args:
             filter: Search criteria (account_id, serial_numbers, domain,
-                public_key_fingerprint, issued_before, issued_after,
+                eab_kid, public_key_fingerprint, issued_before, issued_after,
                 expiring_before). The server refuses an empty filter and unknown
                 keys.
             reason: RFC 5280 revocation reason code.
@@ -158,6 +158,9 @@ class CertificatesResource(BaseResource):
             confirm_count: Number of matching certificates, required by the
                 server when more than 100 certificates match (run with
                 ``dry_run=True`` first to obtain it).
+
+        The server handles a limited number of certificates per request.  When
+        ``remaining`` in the answer is not 0, call again for the others.
         """
         body: dict[str, Any] = {"filter": filter, "dry_run": dry_run}
         if reason is not None:

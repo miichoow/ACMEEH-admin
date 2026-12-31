@@ -9,6 +9,7 @@ These need ACMEEH 2.6.0 or newer. Each one is also available in the library.
 - `certificates export`: write every matching certificate as NDJSON or CSV.
 - `certificates revoke` and `certificates get-by-id`: revoke or show a single certificate.
 - `certificates request-renewal`: ask the ACME clients to renew certificates now, through ARI.
+- `certificates bulk-revoke` and `certificates request-renewal`: filter by EAB credential with `eab_kid`. `bulk-revoke` says when certificates are left for another run.
 - `certificates search`: filter by public key, EAB credential and issue date. An older server ignores these filters and returns certificates that do not match.
 - `orders cancel`, `authorizations deactivate` and `accounts authorizations`: act on the orders and authorizations of an account.
 - `accounts set-contacts`: replace the contacts of an account.
