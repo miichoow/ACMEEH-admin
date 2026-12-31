@@ -18,6 +18,7 @@ These need ACMEEH 2.6.0 or newer. Each one is also available in the library.
 - `system config` and `system reload`: show the running settings without the secrets, and read the configuration file again on every node.
 - `system timeseries`: count the orders and certificates per day.
 - `system status` shows the hooks and their counters.
+- `audit nonces`: list the nonces that ACME clients have used, when the server records them.
 - `ca reset-circuit-breaker`: call the CA again without waiting for the recovery timeout.
 - `notifications test`: send a test message to your own address.
 - `--limit`, `--offset` and `--all` on the lists of users, EAB credentials, allowed identifiers, CSR profiles and lockouts. EAB credentials and identifiers also have filters.

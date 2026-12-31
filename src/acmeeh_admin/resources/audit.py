@@ -136,6 +136,49 @@ class AuditResource(BaseResource):
                 params["limit"] = 2 * len(page)
         return list(entries.values())
 
+    def nonces(
+        self,
+        *,
+        nonce: str | None = None,
+        client_ip: str | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        limit: int | None = None,
+        offset: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """List one page of the nonces that ACME clients have used, newest first.
+
+        Empty unless the server records them (``nonce.audit_consumed``).
+        """
+        return self._list(
+            "/nonce-audit",
+            nonce=nonce,
+            client_ip=client_ip,
+            since=since,
+            until=until,
+            limit=limit,
+            offset=offset,
+        )
+
+    def nonces_all(
+        self,
+        *,
+        nonce: str | None = None,
+        client_ip: str | None = None,
+        since: str | None = None,
+        until: str | None = None,
+        limit: int | None = None,
+    ) -> builtins.list[dict[str, Any]]:
+        """Fetch every page of :meth:`nonces` (``limit`` sets the page size)."""
+        return self._list_all(
+            "/nonce-audit",
+            nonce=nonce,
+            client_ip=client_ip,
+            since=since,
+            until=until,
+            limit=limit,
+        )
+
     def export(
         self,
         *,

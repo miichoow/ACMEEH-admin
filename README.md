@@ -216,6 +216,8 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list_page(*, limit, cursor, action, user_id, since, until) -> tuple[list[dict], str \| None]` | Like `list()`, but also returns the cursor of the next page (`None` on the last page). Pass it back as `cursor`. |
 | `list_all(*, limit, **filters) -> list[dict]`                         | Fetch all pages and return a flat list. Accepts the same filters as `list()` except `cursor`. |
 | `export(*, action, user_id, since, until) -> list[dict]`              | Export audit log as parsed NDJSON entries (streamed). The server caps an export (`max_page_size` x 10 entries, newest first); when it cuts one **and the server reports it** with the `X-Export-Truncated` header (ACMEEH v2.4.1 and earlier do not send it, so a cut export goes unnoticed there), an `AcmeehExportTruncatedWarning` is issued: narrow the filters (e.g. `since`/`until`) or use `list_all()` to get the rest. |
+| `nonces(*, nonce, client_ip, since, until, limit, offset) -> list[dict]` | List one page of the nonces that ACME clients have used, newest first. Empty unless the server has `nonce.audit_consumed` on. Needs ACMEEH 2.6.0 or newer. |
+| `nonces_all(*, nonce, client_ip, since, until, limit) -> list[dict]` | Fetch every page of `nonces()` (`limit` sets the page size). |
 
 #### `client.eab` — External Account Binding (EAB) Credentials
 
@@ -624,6 +626,7 @@ acmeeh-admin audit list --action login --since 2024-01-01   # Filter by action a
 acmeeh-admin audit list --user-id <USER> --limit 50           # Filter by user with page size
 acmeeh-admin audit list --until 2024-06-01 --cursor <TOKEN> # Next page (the cursor is printed on stderr when more entries exist)
 acmeeh-admin audit list --all --limit 200                  # Every page
+acmeeh-admin audit nonces --client-ip 10.0.1.50 --since 2026-12-31  # Nonces used by an ACME client (needs nonce.audit_consumed, ACMEEH 2.6.0 or newer)
 acmeeh-admin audit export                                                      # Export as NDJSON on stdout, whatever --format is (the server caps it)
 acmeeh-admin audit export --action bulk_revoke                                 # Export filtered by action
 acmeeh-admin audit export --user-id <USER>                                       # Export filtered by user
@@ -1253,6 +1256,8 @@ The following table lists every REST endpoint the library wraps. All paths are r
 | GET    | `/audit-log`        | `client.audit.list()`    | `audit list`   |
 | GET    | `/audit-log` (all)  | `client.audit.list_all()`| `audit list --all` |
 | POST   | `/audit-log/export` | `client.audit.export()`  | `audit export` |
+| GET    | `/nonce-audit`      | `client.audit.nonces()`  | `audit nonces` |
+| GET    | `/nonce-audit` (all) | `client.audit.nonces_all()` | `audit nonces --all` |
 
 ### EAB Credentials
 

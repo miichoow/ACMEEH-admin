@@ -3,10 +3,17 @@
 from __future__ import annotations
 
 import warnings
+from typing import Any
 
 import click
 
-from acmeeh_admin.cli._helpers import get_format, handle_errors, pass_client
+from acmeeh_admin.cli._helpers import (
+    get_format,
+    given,
+    handle_errors,
+    page_options,
+    pass_client,
+)
 from acmeeh_admin.cli.output import output
 from acmeeh_admin.client import AcmeehAdminClient
 from acmeeh_admin.exceptions import AcmeehExportTruncatedWarning
@@ -73,6 +80,40 @@ def list_audit(
             "(repeat the same filters).",
             err=True,
         )
+
+
+@audit.command()
+@click.option("--nonce", default=None, help="Filter by nonce")
+@click.option("--client-ip", default=None, help="Filter by client address")
+@click.option("--since", default=None, help="Filter: used at or after this timestamp")
+@click.option("--until", default=None, help="Filter: used at or before this timestamp")
+@page_options
+@handle_errors
+@pass_client
+@click.pass_context
+def nonces(
+    ctx,
+    client: AcmeehAdminClient,
+    nonce: str | None,
+    client_ip: str | None,
+    since: str | None,
+    until: str | None,
+    page: dict[str, Any],
+    fetch_all: bool,
+):
+    """List the nonces that ACME clients have used, newest first.
+
+    Empty unless the server records them (nonce.audit_consumed).
+    """
+    filters = given(nonce=nonce, client_ip=client_ip, since=since, until=until)
+    method = client.audit.nonces_all if fetch_all else client.audit.nonces
+    data = method(**filters, **page)
+    output(
+        data,
+        get_format(ctx),
+        columns=["consumed_at", "client_ip", "nonce"],
+        full=["nonce"],
+    )
 
 
 @audit.command()
