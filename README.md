@@ -99,7 +99,7 @@ from acmeeh_admin import (
     AcmeehInvalidArgumentError, # Argument that cannot be sent (a ValueError)
     AcmeehLookupError,          # Name that matches no object, or several
     AcmeehExportTruncatedWarning,  # Warning: the server cut an audit export
-    __version__,                # Package version string (e.g. "1.4.0")
+    __version__,                # Package version string (e.g. "1.4.1")
 )
 ```
 
@@ -216,7 +216,7 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `list_page(*, limit, cursor, action, user_id, since, until) -> tuple[list[dict], str \| None]` | Like `list()`, but also returns the cursor of the next page (`None` on the last page). Pass it back as `cursor`. |
 | `list_all(*, limit, **filters) -> list[dict]`                         | Fetch all pages and return a flat list. Accepts the same filters as `list()` except `cursor`. |
 | `export(*, action, user_id, since, until) -> list[dict]`              | Export audit log as parsed NDJSON entries (streamed). The server caps an export (`max_page_size` x 10 entries, newest first); when it cuts one **and the server reports it** with the `X-Export-Truncated` header (ACMEEH v2.4.1 and earlier do not send it, so a cut export goes unnoticed there), an `AcmeehExportTruncatedWarning` is issued: narrow the filters (e.g. `since`/`until`) or use `list_all()` to get the rest. |
-| `nonces(*, nonce, client_ip, since, until, limit, offset) -> list[dict]` | List one page of the nonces that ACME clients have used, newest first. Empty unless the server has `nonce.audit_consumed` on. Needs ACMEEH 2.6.0 or newer. |
+| `nonces(*, nonce, client_ip, since, until, limit, offset) -> list[dict]` | List one page of the nonces that ACME clients have used, newest first. Empty unless the server has `nonce.audit_consumed` on. Needs ACMEEH 2.6.1 or newer. |
 | `nonces_all(*, nonce, client_ip, since, until, limit) -> list[dict]` | Fetch every page of `nonces()` (`limit` sets the page size). |
 
 #### `client.eab` — External Account Binding (EAB) Credentials
@@ -280,14 +280,14 @@ The client exposes the following resource objects, each mapping to a group of Ad
 | `get_pem(serial) -> str` | Download the PEM chain that the ACME client received, leaf first. Needs ACMEEH 2.5.0 or newer. |
 | `revoke(serial, *, reason=None, description=None) -> dict` | Revoke one certificate and return it. `reason` is an RFC 5280 revocation reason code. Needs ACMEEH 2.6.0 or newer. |
 | `search_all(**filters) -> list[dict]`                     | Like `search()`, but follows `Link` headers and returns every page (`limit` sets the page size). |
-| `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (one of 0, 1, 2, 3, 4, 5, 9, 10; 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. One request stops after 15 seconds or 10,000 certificates: while `remaining` in the answer is not 0, call it again with that number as `confirm_count`. The CLI does so by itself. ACMEEH before 2.6.0 has no `remaining`. |
+| `bulk_revoke(filter, reason=None, dry_run=False, confirm_count=None) -> dict` | Revoke multiple certificates matching a filter. `filter` is a dict with keys such as `domain`, `account_id`, `serial_numbers`, etc. `reason` is an RFC 5280 revocation reason code (one of 0, 1, 2, 3, 4, 5, 9, 10; 4 = superseded). When more than 100 certificates match, the server answers `409` unless `confirm_count` repeats the matching count: run once with `dry_run=True` to get `matching_certificates`. One request stops after 15 seconds or 10,000 certificates: while `remaining` in the answer is not 0, call it again with that number as `confirm_count`. The CLI does so by itself. ACMEEH before 2.6.1 has no `remaining`. |
 | `request_renewal(filter, *, dry_run=False, confirm_count=None, description=None) -> dict` | Ask the ACME clients to renew the matching certificates now, through ARI. The certificates stay valid. `filter`, `dry_run` and `confirm_count` work as in `bulk_revoke()`. Needs ACMEEH 2.6.0 or newer with ARI enabled. |
 
 > **Note:** `certificates search --fingerprint <SHA256_HEX>` filters the listing; `certificates get-by-fingerprint <SHA256_HEX>` fetches a single certificate.
 >
 > The server matches serials and fingerprints **exactly**: pass the serial as `certificates search` shows it (no zero padding, no `0x` prefix, no colons) and the fingerprint as lowercase hex without colons.
 
-> The filters `eab_kid`, `public_key_fingerprint`, `issued_before` and `issued_after` need ACMEEH 2.6.0 or newer. **An older server ignores them in a search and returns certificates that do not match.** It does refuse `eab_kid` and `public_key_fingerprint` in `bulk_revoke()`.
+> The filters `eab_kid`, `public_key_fingerprint`, `issued_before` and `issued_after` need ACMEEH 2.6.0 or newer. **An older server ignores them in a search and returns certificates that do not match.** In `bulk_revoke()` and `request_renewal()`, `eab_kid` needs ACMEEH 2.6.1 or newer; an older server refuses it there.
 
 #### `client.notifications` — Notification Management
 
@@ -626,7 +626,7 @@ acmeeh-admin audit list --action login --since 2024-01-01   # Filter by action a
 acmeeh-admin audit list --user-id <USER> --limit 50           # Filter by user with page size
 acmeeh-admin audit list --until 2024-06-01 --cursor <TOKEN> # Next page (the cursor is printed on stderr when more entries exist)
 acmeeh-admin audit list --all --limit 200                  # Every page
-acmeeh-admin audit nonces --client-ip 10.0.1.50 --since 2026-12-31  # Nonces used by an ACME client (needs nonce.audit_consumed, ACMEEH 2.6.0 or newer)
+acmeeh-admin audit nonces --client-ip 10.0.1.50 --since 2026-12-31  # Nonces used by an ACME client (needs nonce.audit_consumed, ACMEEH 2.6.1 or newer)
 acmeeh-admin audit export                                                      # Export as NDJSON on stdout, whatever --format is (the server caps it)
 acmeeh-admin audit export --action bulk_revoke                                 # Export filtered by action
 acmeeh-admin audit export --user-id <USER>                                       # Export filtered by user
@@ -1028,7 +1028,7 @@ $ acmeeh-admin eab revoke web-prod-01
 $ acmeeh-admin certificates bulk-revoke '{"eab_kid":"web-prod-01"}' --reason 1
 ```
 
-This needs ACMEEH 2.6.0 or newer.
+This needs ACMEEH 2.6.1 or newer.
 
 #### Finding Out Why a Client Gets No Certificate
 

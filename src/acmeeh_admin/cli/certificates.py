@@ -375,7 +375,7 @@ def bulk_revoke(
     data = client.certificates.bulk_revoke(
         filter_json, reason=reason, dry_run=False, confirm_count=count
     )
-    # An ACMEEH before 2.6.0 has no "remaining".
+    # An ACMEEH before 2.6.1 has no "remaining".
     remaining = data.get("remaining", 0)
     while remaining and data["revoked"] and not data["errors"]:
         # Said now: the next request may fail.
